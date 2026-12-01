@@ -1,0 +1,197 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useAdmin } from "@/components/AdminProvider";
+import { supabase } from "@/lib/supabase/client";
+import { lerLista, type LinhaLista as Linha } from "@/lib/lerLista";
+import type { Atleta } from "@/lib/ranking";
+
+const chave = (a: Linha) => `${a.nome.toLowerCase()}|${a.divisao.toLowerCase()}`;
+
+export default function Atletas() {
+  const { dados, recarregar } = useAdmin();
+  const [texto, setTexto] = useState("");
+  const [busca, setBusca] = useState("");
+  const [filtroDiv, setFiltroDiv] = useState("");
+  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editNome, setEditNome] = useState("");
+  const [editDiv, setEditDiv] = useState("");
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+
+  const existentes = useMemo(() => new Set(dados.atletas.map(chave)), [dados.atletas]);
+  const lidas = useMemo(() => lerLista(texto), [texto]);
+  const novas = useMemo(() => {
+    const vistos = new Set(existentes);
+    return lidas.filter((l) => {
+      const k = chave(l);
+      if (vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    });
+  }, [lidas, existentes]);
+  const divisoes = useMemo(
+    () => [...new Set(dados.atletas.map((a) => a.divisao.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [dados.atletas],
+  );
+  const resultadosPorAtleta = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of dados.resultados) m.set(r.atletaId, (m.get(r.atletaId) ?? 0) + 1);
+    return m;
+  }, [dados.resultados]);
+
+  const filtrados = dados.atletas
+    .filter((a) => (filtroDiv ? a.divisao.trim() === filtroDiv : true))
+    .filter((a) => a.nome.toLowerCase().includes(busca.trim().toLowerCase()))
+    .sort((a, b) => a.divisao.localeCompare(b.divisao, "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR"));
+
+  async function importar() {
+    if (!dados.campeonatoId || novas.length === 0) return;
+    setOcupado(true);
+    setMsg(null);
+    try {
+      const db = supabase();
+      for (let i = 0; i < novas.length; i += 200) {
+        const lote = novas.slice(i, i + 200).map((n) => ({ campeonato_id: dados.campeonatoId, nome: n.nome, divisao: n.divisao }));
+        const { error } = await db.from("atletas").insert(lote);
+        if (error) throw error;
+      }
+      const ignoradas = lidas.length - novas.length;
+      setMsg({
+        tipo: "ok",
+        texto: `${novas.length} atleta${novas.length === 1 ? "" : "s"} importado${novas.length === 1 ? "" : "s"}.${ignoradas > 0 ? ` ${ignoradas} repetido${ignoradas === 1 ? "" : "s"} ignorado${ignoradas === 1 ? "" : "s"}.` : ""}`,
+      });
+      setTexto("");
+      await recarregar();
+    } catch (e) {
+      setMsg({ tipo: "erro", texto: `Não foi possível importar: ${(e as { message?: string }).message ?? "erro"}` });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  function iniciarEdicao(a: Atleta) {
+    setEditId(a.id);
+    setEditNome(a.nome);
+    setEditDiv(a.divisao);
+    setConfirmando(null);
+  }
+
+  async function salvarEdicao(id: string) {
+    if (!editNome.trim()) return setMsg({ tipo: "erro", texto: "O nome não pode ficar vazio." });
+    setOcupado(true);
+    setMsg(null);
+    const { error } = await supabase().from("atletas").update({ nome: editNome.trim(), divisao: editDiv.trim() }).eq("id", id);
+    setOcupado(false);
+    if (error) return setMsg({ tipo: "erro", texto: `Não foi possível salvar: ${error.message}` });
+    setEditId(null);
+    await recarregar();
+  }
+
+  async function excluir(id: string) {
+    setOcupado(true);
+    setMsg(null);
+    const { error } = await supabase().from("atletas").delete().eq("id", id);
+    setOcupado(false);
+    if (error) return setMsg({ tipo: "erro", texto: `Não foi possível excluir: ${error.message}` });
+    setConfirmando(null);
+    await recarregar();
+  }
+
+  if (!dados.campeonatoId) {
+    return <div className="msg erro">Nenhum campeonato no banco. Rode o script supabase/schema.sql.</div>;
+  }
+
+  return (
+    <>
+      <h2>Atletas</h2>
+      <section className="painel">
+        <h3>Importar lista</h3>
+        <p className="mudo pequeno" style={{ margin: 0 }}>
+          Uma linha por atleta, no formato <b>Nome; Divisão</b> (ex.: <i>João Silva; Amador Masculino</i>). Dá para colar direto de uma planilha com duas colunas.
+        </p>
+        <div className="campo">
+          <label htmlFor="lista">Lista de atletas</label>
+          <textarea id="lista" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"João Silva; Amador Masculino\nMaria Souza; Amador Feminino"} />
+        </div>
+        <div className="linha">
+          <button type="button" className="btn" onClick={importar} disabled={ocupado || novas.length === 0}>
+            {novas.length === 0 ? "Importar" : `Importar ${novas.length} atleta${novas.length === 1 ? "" : "s"}`}
+          </button>
+          {lidas.length > novas.length && (
+            <span className="mudo pequeno">{lidas.length - novas.length} linha(s) já cadastrada(s) ou repetida(s) serão ignoradas.</span>
+          )}
+          {lidas.some((l) => !l.divisao) && <span className="pequeno" style={{ color: "var(--amarelo)" }}>Linhas sem divisão vão para “Sem divisão”.</span>}
+        </div>
+        {msg && <div className={`msg ${msg.tipo}`} role={msg.tipo === "erro" ? "alert" : "status"}>{msg.texto}</div>}
+      </section>
+
+      <section className="painel sem-borda">
+        <div className="linha">
+          <h3 className="espaco">Cadastrados ({filtrados.length}{filtrados.length !== dados.atletas.length ? ` de ${dados.atletas.length}` : ""})</h3>
+          <div className="campo" style={{ minWidth: 180 }}>
+            <label htmlFor="f-div">Divisão</label>
+            <select id="f-div" value={filtroDiv} onChange={(e) => setFiltroDiv(e.target.value)}>
+              <option value="">Todas</option>
+              {divisoes.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <div className="campo" style={{ minWidth: 180 }}>
+            <label htmlFor="f-busca">Buscar nome</label>
+            <input id="f-busca" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </div>
+        </div>
+        {dados.atletas.length === 0 ? (
+          <div className="msg">Nenhum atleta cadastrado ainda.</div>
+        ) : (
+          <div className="tabela-rolagem">
+            <table className="tabela-simples">
+              <thead>
+                <tr><th>Nome</th><th>Divisão</th><th style={{ width: 1 }} /></tr>
+              </thead>
+              <tbody>
+                {filtrados.map((a) =>
+                  editId === a.id ? (
+                    <tr key={a.id}>
+                      <td><input aria-label="Nome" value={editNome} onChange={(e) => setEditNome(e.target.value)} /></td>
+                      <td><input aria-label="Divisão" list="lista-divisoes" value={editDiv} onChange={(e) => setEditDiv(e.target.value)} /></td>
+                      <td>
+                        <div className="linha" style={{ flexWrap: "nowrap" }}>
+                          <button type="button" className="btn mini" disabled={ocupado} onClick={() => salvarEdicao(a.id)}>Salvar</button>
+                          <button type="button" className="btn sec mini" onClick={() => setEditId(null)}>Cancelar</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={a.id}>
+                      <td>{a.nome}</td>
+                      <td>{a.divisao || <span className="mudo">Sem divisão</span>}</td>
+                      <td>
+                        {confirmando === a.id ? (
+                          <div className="linha" style={{ flexWrap: "nowrap" }}>
+                            <span className="pequeno" style={{ color: "var(--erro)", whiteSpace: "nowrap" }}>
+                              Apagar{(resultadosPorAtleta.get(a.id) ?? 0) > 0 ? ` e ${resultadosPorAtleta.get(a.id)} resultado(s)` : ""}?
+                            </span>
+                            <button type="button" className="btn perigo mini" disabled={ocupado} onClick={() => excluir(a.id)}>Sim</button>
+                            <button type="button" className="btn sec mini" onClick={() => setConfirmando(null)}>Não</button>
+                          </div>
+                        ) : (
+                          <div className="linha" style={{ flexWrap: "nowrap" }}>
+                            <button type="button" className="btn sec mini" onClick={() => iniciarEdicao(a)}>Editar</button>
+                            <button type="button" className="btn perigo mini" onClick={() => setConfirmando(a.id)}>Excluir</button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <datalist id="lista-divisoes">{divisoes.map((d) => <option key={d} value={d} />)}</datalist>
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,109 @@
+# Placar do Campeonato (CrossFit)
+
+Placar ao vivo para campeonatos: provas com uma ou mais pontuações, lançamento de resultados pelos organizadores e leaderboard público que atualiza a cada 10 segundos.
+
+- **Público (sem login):** a página inicial mostra o ranking por divisão.
+- **Organizadores (com login e aprovação):** cadastram provas e atletas e lançam os resultados em `/admin`.
+- **Stack:** Next.js (Vercel) + Supabase (banco e login). Tudo no plano gratuito para começar.
+
+## Regras de pontuação
+
+- Cada pontuação de uma prova é ranqueada separadamente, dentro da divisão.
+- **Tabela de pontos:** 1º = 100, 2º = 95, 3º = 90, e assim por diante, de 5 em 5 (mínimo 0). Empatados recebem os pontos da mesma posição.
+- Pontos da prova = soma dos pontos de cada pontuação × peso. Total do campeonato = soma das provas.
+- **Desempate no total:** mais 1º lugares nas provas, depois mais 2º lugares, e assim por diante. Se ainda empatar, dividem a posição.
+- Prova sem nenhum resultado lançado ainda não entra na soma. Atleta sem resultado numa prova que já tem lançamentos recebe 0 nela.
+- **Tempo ou reps (time cap):** quem terminou fica à frente (menor tempo vence). Quem não terminou é ordenado pelas reps feitas (maior vence).
+
+### Como digitar os resultados
+
+| Tipo | Exemplo | Observação |
+|---|---|---|
+| Tempo | `07:30` ou `1:02:03` | Sempre com `:` |
+| Tempo ou reps | `07:30` ou `92` | Com `:` = terminou naquele tempo. Só número = não terminou, fez essas reps. |
+| Reps | `92` | Se a pontuação tiver "reps por round", aceita `5+12` (rounds + reps) |
+| Carga, distância, pontos | `102,5` | Aceita vírgula |
+
+Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.
+
+## Publicação passo a passo
+
+### 1. Supabase (banco e login)
+
+1. Crie uma conta em supabase.com e um projeto novo. Escolha a região **South America (São Paulo)**.
+2. No menu **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
+3. Em **Project Settings > API**, copie a **Project URL** e a chave **anon** (ou **publishable**). Nunca use a `service_role`.
+4. (Opcional) Em **Authentication > Providers > Email**, desligue **Confirm email** se quiser que os organizadores entrem sem confirmar o e-mail.
+
+### 2. Teste no seu computador (opcional)
+
+```bash
+cp .env.example .env.local   # preencha com a URL e a chave do passo 1
+npm install
+npm run dev                  # abre em http://localhost:3000
+npm test                     # testes do motor de ranking
+```
+
+### 3. GitHub
+
+Crie um repositório e envie esta pasta. O `.gitignore` já deixa de fora `node_modules` e `.env.local`.
+
+### 4. Vercel (hospedagem)
+
+1. Em vercel.com, **Add New > Project** e importe o repositório.
+2. Em **Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` com os valores do passo 1.
+3. Clique em **Deploy**.
+4. (Recomendado) Em **Settings > Functions**, escolha a região **São Paulo (gru1)**, perto do banco e do público.
+5. De volta ao Supabase, em **Authentication > URL Configuration**, coloque o endereço do site na Vercel em **Site URL**. Os links de confirmação de e-mail passam a funcionar.
+
+### 5. Primeiro administrador
+
+1. Abra o site, vá em **Área dos organizadores > Criar conta** e crie a sua conta.
+2. No SQL Editor do Supabase, rode (com o seu e-mail):
+
+```sql
+update public.perfis set papel = 'admin' where email = 'seu@email.com';
+```
+
+3. Atualize a página `/admin`. Para os demais organizadores, peça que criem a conta e aprove em **Organizadores**.
+
+## Conferência de segurança (faça logo após publicar)
+
+1. Janela anônima, `/admin`: deve pedir login.
+2. Conta recém-criada (ainda pendente): deve mostrar "Aguardando aprovação" e não conseguir gravar nada.
+3. Teste de gravação sem login (troque URL e KEY pelos seus). Deve **falhar** com erro de política de segurança (RLS):
+
+```bash
+curl -i -X POST "$URL/rest/v1/provas" \
+  -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"teste","campeonato_id":"00000000-0000-0000-0000-000000000000"}'
+```
+
+4. O placar público (`/`) deve abrir sem login e mostrar os dados.
+
+## Antes do evento
+
+- **Supabase gratuito pausa o projeto após 1 semana sem atividade.** Abra o painel do Supabase (ou o placar) nos dias anteriores ao campeonato. Se pausar, o botão **Restore** no painel reativa.
+- **Vercel Hobby é só para uso pessoal e não comercial.** Se o campeonato passar a ter cobrança ou patrocínio, mude para o plano Pro ou para outra hospedagem.
+- Aprove os organizadores com antecedência e faça um lançamento de teste (apague depois).
+- Abra o placar no celular, na rede 4G, para conferir a leitura.
+- Faça uma cópia dos resultados no fim de cada prova: no Supabase, **Table Editor > resultados > Export to CSV**.
+
+## Limites conhecidos desta versão
+
+- Divisões são texto livre: "Amador Masculino" e "amador masculino" viram duas divisões. Padronize a lista.
+- Correções de resultado não têm histórico (só a data da última alteração fica no banco).
+- Os organizadores veem os lançamentos de outros juízes ao trocar de prova ou ao clicar em **Atualizar dados**, não em tempo real.
+- Um campeonato por banco (a estrutura já aceita vários, mas a interface usa o primeiro).
+
+## Estrutura
+
+```
+supabase/schema.sql          tabelas, regras de segurança (RLS) e perfis
+src/lib/ranking/             cálculo do placar, leitura e formatação de resultados (com testes)
+src/app/api/placar/          placar calculado no servidor, com cache de 10 s
+src/app/page.tsx             placar público
+src/app/entrar/              login e criação de conta
+src/app/admin/               início, provas, atletas, lançar, organizadores
+```
