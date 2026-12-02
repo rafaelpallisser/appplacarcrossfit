@@ -22,6 +22,7 @@ export default function ImportarCsv({ campeonatoId, atletas, provas, aoImportar 
   const [texto, setTexto] = useState("");
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   const linhas = useMemo(() => parseCsvBaterias(texto, atletas, provas), [texto, atletas, provas]);
   const temErro = linhas.some((l) => l.erros.length > 0);
@@ -77,6 +78,7 @@ export default function ImportarCsv({ campeonatoId, atletas, provas, aoImportar 
 
       setMsg({ tipo: "ok", texto: `${linhas.length} bateria${linhas.length === 1 ? "" : "s"} importada${linhas.length === 1 ? "" : "s"}.` });
       setTexto("");
+      setConfirmando(false);
       await aoImportar();
     } catch (e) {
       setMsg({ tipo: "erro", texto: `Não foi possível importar: ${(e as { message?: string }).message ?? "erro"}` });
@@ -96,7 +98,10 @@ export default function ImportarCsv({ campeonatoId, atletas, provas, aoImportar 
         <textarea
           id="csv-baterias"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setConfirmando(false);
+          }}
           placeholder={"1;1;09:00;09:10;Amador Masculino;João Silva;Pedro Alves;;\n1;2;09:10;09:20;Amador Masculino;Maria Souza;;;"}
         />
       </div>
@@ -138,11 +143,21 @@ export default function ImportarCsv({ campeonatoId, atletas, provas, aoImportar 
         </div>
       )}
 
-      <div className="linha">
-        <button type="button" className="btn" disabled={ocupado || !podeImportar} onClick={confirmar}>
-          Confirmar importação
-        </button>
-      </div>
+      {confirmando ? (
+        <div className="linha">
+          <span className="pequeno" style={{ color: "var(--erro)" }}>
+            Isso substitui toda a agenda de baterias já importada para este campeonato. Confirmar?
+          </span>
+          <button type="button" className="btn perigo mini" disabled={ocupado} onClick={confirmar}>Sim, importar</button>
+          <button type="button" className="btn sec mini" disabled={ocupado} onClick={() => setConfirmando(false)}>Não</button>
+        </div>
+      ) : (
+        <div className="linha">
+          <button type="button" className="btn" disabled={ocupado || !podeImportar} onClick={() => setConfirmando(true)}>
+            Confirmar importação
+          </button>
+        </div>
+      )}
 
       {msg && <div className={`msg ${msg.tipo}`} role={msg.tipo === "erro" ? "alert" : "status"}>{msg.texto}</div>}
     </section>
