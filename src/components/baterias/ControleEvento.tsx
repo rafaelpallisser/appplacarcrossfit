@@ -26,7 +26,7 @@ export default function ControleEvento({ campeonatoId, dataEvento, atrasoMin, ba
     setEstadoForm("salvando");
     const { error } = await supabase()
       .from("campeonato")
-      .update({ data_evento: dataDraft || null, atraso_min: Number(atrasoDraft) || 0 })
+      .update({ data_evento: dataDraft || null, atraso_min: Math.max(0, Number(atrasoDraft) || 0) })
       .eq("id", campeonatoId);
     if (error) {
       setErroForm(error.message);

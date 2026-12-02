@@ -81,6 +81,7 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
   // Resultado da distribuição, por divisão, e a prévia combinada.
   const resultadosPorDivisao: Record<string, RaiaProva3[]> = {};
   const capacidadesPorDivisao: Record<string, CapacidadeBateria[]> = {};
+  const semVagaPorDivisao: Record<string, ClassificacaoAtleta[]> = {};
   for (const divisao of divisoes) {
     const baterias1 = agenda.baterias
       .filter((b) => b.provaId === prova1.id && b.divisao === divisao)
@@ -94,7 +95,9 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
     capacidadesPorDivisao[divisao] = capacidades;
 
     const classificacao = [...(classificacaoPorDivisao[divisao] ?? [])].sort((a, b) => a.posicao - b.posicao);
-    resultadosPorDivisao[divisao] = distribuirProva3(classificacao, capacidades);
+    const resultado = distribuirProva3(classificacao, capacidades);
+    resultadosPorDivisao[divisao] = resultado;
+    semVagaPorDivisao[divisao] = classificacao.filter((c) => !resultado.some((r) => r.atletaId === c.atletaId));
   }
 
   const previa = divisoes.flatMap((divisao) =>
@@ -154,6 +157,13 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
         return (
           <section key={divisao} className="painel sem-borda">
             <h3>{divisao}</h3>
+            {semVagaPorDivisao[divisao]?.length > 0 && (
+              <div className="msg erro" role="alert">
+                Atenção: não há vagas suficientes na Prova 3 para a divisão &quot;{divisao}&quot;.{" "}
+                {semVagaPorDivisao[divisao].length} atleta(s) ficarão sem bateria:{" "}
+                {semVagaPorDivisao[divisao].map((d) => d.nome).join(", ")}.
+              </div>
+            )}
             {lista.length === 0 ? (
               <p className="mudo pequeno">Nenhum atleta classificado nesta divisão ainda.</p>
             ) : (
