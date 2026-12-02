@@ -21,8 +21,13 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
 
   const divisoes = useMemo(() => {
     if (!prova3) return [];
-    return [...new Set(agenda.baterias.filter((b) => b.provaId === prova3.id).map((b) => b.divisao))].sort((a, b) =>
-      a.localeCompare(b, "pt-BR"),
+    const baterasProva3 = agenda.baterias.filter((b) => b.provaId === prova3.id).sort((a, b) => a.numero - b.numero);
+    const menorNumeroPorDivisao = new Map<string, number>();
+    for (const b of baterasProva3) {
+      if (!menorNumeroPorDivisao.has(b.divisao)) menorNumeroPorDivisao.set(b.divisao, b.numero);
+    }
+    return [...new Set(baterasProva3.map((b) => b.divisao))].sort(
+      (a, b) => (menorNumeroPorDivisao.get(a) ?? 0) - (menorNumeroPorDivisao.get(b) ?? 0),
     );
   }, [agenda.baterias, prova3]);
 
@@ -102,7 +107,7 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
 
   const previa = divisoes.flatMap((divisao) =>
     resultadosPorDivisao[divisao].map((r) => ({ ...r, divisao })),
-  ).sort((a, b) => a.divisao.localeCompare(b.divisao, "pt-BR") || a.posicao - b.posicao);
+  ).sort((a, b) => a.bateriaNumero - b.bateriaNumero || a.raia - b.raia);
 
   async function gerar() {
     setEstado("gerando");

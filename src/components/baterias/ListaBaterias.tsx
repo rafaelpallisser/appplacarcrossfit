@@ -147,7 +147,13 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
   if (!provaAtual) return null;
 
   const baterasDaProva = baterias.filter((b) => b.provaId === provaAtual.id).sort((a, b) => a.numero - b.numero);
-  const divisoes = [...new Set(baterasDaProva.map((b) => b.divisao))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const menorNumeroPorDivisao = new Map<string, number>();
+  for (const b of baterasDaProva) {
+    if (!menorNumeroPorDivisao.has(b.divisao)) menorNumeroPorDivisao.set(b.divisao, b.numero);
+  }
+  const divisoes = [...new Set(baterasDaProva.map((b) => b.divisao))].sort(
+    (a, b) => (menorNumeroPorDivisao.get(a) ?? 0) - (menorNumeroPorDivisao.get(b) ?? 0),
+  );
   const outrasProvas = provas.filter((p) => p.id !== provaAtual.id);
 
   return (
