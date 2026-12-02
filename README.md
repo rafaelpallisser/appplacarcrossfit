@@ -32,8 +32,9 @@ Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.
 
 1. Crie uma conta em supabase.com e um projeto novo. Escolha a região **South America (São Paulo)**.
 2. No menu **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. Em **Project Settings > API**, copie a **Project URL** e a chave **anon** (ou **publishable**). Nunca use a `service_role`.
-4. (Opcional) Em **Authentication > Providers > Email**, desligue **Confirm email** se quiser que os organizadores entrem sem confirmar o e-mail.
+3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql` e clique em **Run**.
+4. Em **Project Settings > API**, copie a **Project URL** e a chave **anon** (ou **publishable**). Nunca use a `service_role`.
+5. (Opcional) Em **Authentication > Providers > Email**, desligue **Confirm email** se quiser que os organizadores entrem sem confirmar o e-mail.
 
 ### 2. Teste no seu computador (opcional)
 
