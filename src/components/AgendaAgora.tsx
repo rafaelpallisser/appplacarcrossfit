@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deResposta, type RespostaAgenda } from "@/lib/agenda/wire";
-import { horarioReal, proximasBaterias, type Bateria, type DadosAgenda, type RaiaOcupada } from "@/lib/agenda";
+import { formatarHorario, horarioReal, proximasBaterias, type Bateria, type DadosAgenda, type RaiaOcupada } from "@/lib/agenda";
 
 const INTERVALO_MS = 10_000;
 
-function formatarHorario(bateria: Bateria, dataEvento: string | null, atrasoMin: number): string {
+function horarioDaBateria(bateria: Bateria, dataEvento: string | null, atrasoMin: number): string {
   const { inicio } = horarioReal(bateria, dataEvento, atrasoMin);
-  if (inicio === null) return bateria.inicio;
-  return inicio.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return formatarHorario(inicio, bateria.inicio);
 }
 
 function Raias({ raias }: { raias: RaiaOcupada[] }) {
@@ -105,7 +104,7 @@ export default function AgendaAgora() {
             {proximas.map((b) => (
               <div key={b.id} className="agenda-bateria">
                 <CabecalhoBateria bateria={b} />
-                <span className="chip">{formatarHorario(b, dataEvento, atrasoMin)}</span>
+                <span className="chip">{horarioDaBateria(b, dataEvento, atrasoMin)}</span>
                 <Raias raias={b.raias} />
               </div>
             ))}

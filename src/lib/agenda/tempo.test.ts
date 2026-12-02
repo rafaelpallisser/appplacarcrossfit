@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { horarioReal } from "./tempo";
+import { formatarHorario, horarioReal } from "./tempo";
 import type { Bateria } from "./types";
 
 const bateria = (over: Partial<Bateria> = {}): Bateria => ({
@@ -31,5 +31,16 @@ describe("horarioReal", () => {
   it("aceita hora do Postgres com segundos (HH:MM:SS)", () => {
     const { inicio } = horarioReal(bateria({ inicio: "08:10:00" }), "2026-12-05", 0);
     expect(inicio?.toISOString()).toBe("2026-12-05T11:10:00.000Z");
+  });
+});
+
+describe("formatarHorario", () => {
+  it("formata um instante conhecido no fuso fixo -03:00 (America/Sao_Paulo), não no fuso do navegador", () => {
+    const data = new Date("2026-12-05T11:10:00.000Z");
+    expect(formatarHorario(data, "08:00")).toBe("08:10");
+  });
+
+  it("devolve o texto cru quando a data é null", () => {
+    expect(formatarHorario(null, "08:00")).toBe("08:00");
   });
 });

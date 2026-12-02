@@ -34,3 +34,13 @@ export function horarioReal(
     inicio: montar(bateria.inicio),
   };
 }
+
+/**
+ * Formata um instante no fuso fixo America/Sao_Paulo (equivalente a -03:00,
+ * sem DST desde 2019) — nunca o fuso do navegador. Sem data, devolve o texto cru.
+ */
+export function formatarHorario(data: Date | null, bruto: string): string {
+  return data
+    ? data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
+    : bruto;
+}

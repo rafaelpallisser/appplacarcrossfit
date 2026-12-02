@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { bateriasDoAtleta, estadoDoAtleta, horarioReal, type Bateria, type DadosAgenda, type EstadoAtleta } from "@/lib/agenda";
+import { bateriasDoAtleta, estadoDoAtleta, formatarHorario, horarioReal, type Bateria, type DadosAgenda, type EstadoAtleta } from "@/lib/agenda";
 import { deResposta, type RespostaAgenda } from "@/lib/agenda/wire";
 import type { Placar as PlacarTipo } from "@/lib/ranking";
 
@@ -55,9 +55,8 @@ function raiaDoAtleta(bateria: Bateria, atletaId: string | null): number | null 
 }
 
 function horarioOuCru(bateria: Bateria, dataEvento: string | null, atrasoMin: number): string {
-  if (dataEvento === null) return bateria.inicio;
   const { inicio } = horarioReal(bateria, dataEvento, atrasoMin);
-  return inicio ? inicio.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : bateria.inicio;
+  return formatarHorario(inicio, bateria.inicio);
 }
 
 function mensagemEstado(estado: EstadoAtleta): string {
@@ -282,7 +281,7 @@ function MeuHorarioConteudo() {
                           <td>{rotuloStatus(b.status)}</td>
                           <td>
                             {!celula || celula.colocacao === null ? (
-                              <span className="vazio">—</span>
+                              <span className="mudo">—</span>
                             ) : (
                               <>
                                 {celula.colocacao}º
