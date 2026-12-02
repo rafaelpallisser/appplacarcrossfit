@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAdmin } from "@/components/AdminProvider";
 import ImportarCsv from "@/components/baterias/ImportarCsv";
 import ListaBaterias from "@/components/baterias/ListaBaterias";
+import ControleEvento from "@/components/baterias/ControleEvento";
 
 type Aba = "importar" | "baterias" | "controle" | "prova3";
 
@@ -46,7 +47,15 @@ export default function Baterias() {
       {aba === "baterias" && (
         <ListaBaterias provas={dados.provas} atletas={dados.atletas} baterias={agenda.baterias} aoMudar={recarregar} />
       )}
-      {aba === "controle" && <div className="msg">Em construção.</div>}
+      {aba === "controle" && (
+        <ControleEvento
+          campeonatoId={dados.campeonatoId}
+          dataEvento={agenda.dataEvento}
+          atrasoMin={agenda.atrasoMin}
+          baterias={agenda.baterias}
+          aoMudar={recarregar}
+        />
+      )}
       {aba === "prova3" && <div className="msg">Em construção.</div>}
     </>
   );
