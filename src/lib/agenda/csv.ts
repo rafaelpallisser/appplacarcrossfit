@@ -30,6 +30,8 @@ export interface BateriaImportada {
  */
 export function parseCsvBaterias(texto: string, atletas: Atleta[], provas: Prova[]): BateriaImportada[] {
   const saida: BateriaImportada[] = [];
+  const primeiraOcorrencia = new Map<number, BateriaImportada>();
+  const horarioValido = /^\d{1,2}:\d{2}(:\d{2})?$/;
 
   for (const bruta of texto.split(/\r?\n/)) {
     if (!bruta.trim()) continue;
@@ -45,8 +47,22 @@ export function parseCsvBaterias(texto: string, atletas: Atleta[], provas: Prova
     const prova = provas.find((p) => p.ordem === provaNumero) ?? null;
     if (!prova) erros.push(`Prova ${provaNumero} não encontrada`);
 
+    if (!Number.isInteger(numero)) {
+      erros.push(`Bateria "${bateriaCol}" não é um número válido`);
+    } else {
+      const anterior = primeiraOcorrencia.get(numero);
+      if (anterior) {
+        erros.push(`Bateria ${numero} repetida no CSV`);
+        anterior.erros.push(`Bateria ${numero} repetida no CSV`);
+      }
+    }
+
+    if (!horarioValido.test(aquecimento)) erros.push(`Horário de aquecimento inválido: "${aquecimento}"`);
+    if (!horarioValido.test(inicio)) erros.push(`Horário de início inválido: "${inicio}"`);
+
     const divisaoNorm = normalizarTexto(divisao);
     const atletasDaDivisao = atletas.filter((a) => normalizarTexto(a.divisao) === divisaoNorm);
+    const divisaoCanonica = atletasDaDivisao[0]?.divisao.trim() ?? divisao;
 
     const raias: RaiaResolvida[] = [];
     const atletaIdsUsados = new Set<string>();
@@ -69,17 +85,20 @@ export function parseCsvBaterias(texto: string, atletas: Atleta[], provas: Prova
       raias.push({ raia: indice + 1, nomeAtleta, atletaId });
     });
 
-    saida.push({
+    const linha: BateriaImportada = {
       numero,
       provaNumero,
       provaId: prova?.id ?? null,
       provaNome: prova?.nome ?? null,
       aquecimento,
       inicio,
-      divisao,
+      divisao: divisaoCanonica,
       raias,
       erros,
-    });
+    };
+
+    saida.push(linha);
+    if (Number.isInteger(numero) && !primeiraOcorrencia.has(numero)) primeiraOcorrencia.set(numero, linha);
   }
 
   return saida;

@@ -61,4 +61,43 @@ describe("parseCsvBaterias", () => {
     expect(linhas).toHaveLength(1);
     expect(linhas[0].raias).toHaveLength(1);
   });
+
+  it("usa a grafia canônica (dos atletas) na divisão da bateria, mesmo que o CSV escreva diferente", () => {
+    const csv = "1;1;08:00;08:10;amador masculino;João Silva;;;";
+    const [b] = parseCsvBaterias(csv, atletas, provas);
+    expect(b.divisao).toBe("Amador Masculino");
+    expect(b.raias[0].atletaId).toBe("a1");
+    expect(b.erros).toEqual([]);
+  });
+
+  it("mantém o texto do CSV como divisão quando nenhum atleta casa (nada canônico para herdar)", () => {
+    const csv = "1;1;08:00;08:10;Divisao Inexistente;Fulano;;;";
+    const [b] = parseCsvBaterias(csv, atletas, provas);
+    expect(b.divisao).toBe("Divisao Inexistente");
+  });
+
+  it("marca bateria com número não numérico", () => {
+    const [b] = parseCsvBaterias("1;abc;08:00;08:10;Amador Masculino;;;;", atletas, provas);
+    expect(b.erros.some((e) => e.includes("abc") && e.toLowerCase().includes("número"))).toBe(true);
+  });
+
+  it("marca números de bateria repetidos no mesmo CSV", () => {
+    const csv = "1;1;08:00;08:10;Amador Masculino;João Silva;;;\n2;1;08:20;08:30;Amador Masculino;Maria Souza;;;";
+    const [primeira, segunda] = parseCsvBaterias(csv, atletas, provas);
+    expect(segunda.erros.some((e) => e.toLowerCase().includes("repetid"))).toBe(true);
+    expect(primeira.erros.some((e) => e.toLowerCase().includes("repetid"))).toBe(true);
+  });
+
+  it("marca horário de aquecimento ou início malformado", () => {
+    const [b1] = parseCsvBaterias("1;1;8h00;08:10;Amador Masculino;;;;", atletas, provas);
+    expect(b1.erros.some((e) => e.toLowerCase().includes("aquecimento"))).toBe(true);
+
+    const [b2] = parseCsvBaterias("1;1;08:00;manha;Amador Masculino;;;;", atletas, provas);
+    expect(b2.erros.some((e) => e.toLowerCase().includes("início") || e.toLowerCase().includes("inicio"))).toBe(true);
+  });
+
+  it("aceita horários válidos HH:MM e HH:MM:SS sem erro", () => {
+    const [b] = parseCsvBaterias("1;1;08:00;08:10:00;Amador Masculino;;;;", atletas, provas);
+    expect(b.erros).toEqual([]);
+  });
 });
