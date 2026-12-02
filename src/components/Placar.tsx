@@ -120,8 +120,12 @@ export default function PlacarPublico() {
             <small>Placar ao vivo</small>
             <h1>{dados?.nome ?? "Campeonato"}</h1>
           </div>
-          <div className={`ao-vivo ${erro || !ativo ? "parado" : ""}`}>
-            {erro ? "Sem conexão" : dados ? `Atualizado ${hora(dados.geradoEm)}` : "Carregando"}
+          <div className="linha">
+            <div className={`ao-vivo ${erro || !ativo ? "parado" : ""}`}>
+              {erro ? "Sem conexão" : dados ? `Atualizado ${hora(dados.geradoEm)}` : "Carregando"}
+            </div>
+            <a className="btn sec mini" href="/meu-horario">Meu horário</a>
+            <a className="btn sec mini" href="/entrar">Área dos organizadores</a>
           </div>
         </div>
       </header>
@@ -157,9 +161,6 @@ export default function PlacarPublico() {
           </>
         )}
       </main>
-      <footer className="rodape">
-        <a href="/entrar">Área dos organizadores</a> · <a href="/meu-horario">Meu horário</a>
-      </footer>
     </>
   );
 }
