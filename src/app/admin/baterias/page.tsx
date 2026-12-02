@@ -10,7 +10,7 @@ import GerarProva3 from "@/components/baterias/GerarProva3";
 type Aba = "importar" | "baterias" | "controle" | "prova3";
 
 const ABAS: { id: Aba; rotulo: string }[] = [
-  { id: "importar", rotulo: "Importar" },
+  { id: "importar", rotulo: "Adicionar" },
   { id: "baterias", rotulo: "Baterias" },
   { id: "controle", rotulo: "Controle" },
   { id: "prova3", rotulo: "Prova 3" },

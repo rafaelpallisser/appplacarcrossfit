@@ -147,7 +147,7 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
 export function calcularPlacar(entrada: EntradaPlacar): Placar {
   const porDivisao = new Map<string, Atleta[]>();
   for (const a of entrada.atletas) {
-    const nome = a.divisao.trim() || "Sem divisão";
+    const nome = a.divisao.trim() || "Sem categoria";
     const lista = porDivisao.get(nome) ?? [];
     lista.push(a);
     porDivisao.set(nome, lista);

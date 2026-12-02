@@ -181,8 +181,8 @@ describe("calcularPlacar", () => {
     expect(m.B.posicao).toBe(3);
   });
 
-  it("sem divisão informada cai em 'Sem divisão'", () => {
+  it("sem categoria informada cai em 'Sem categoria'", () => {
     const { divisoes } = calcularPlacar({ provas: [], atletas: [atl("x", "  ")], resultados: [] });
-    expect(divisoes[0].nome).toBe("Sem divisão");
+    expect(divisoes[0].nome).toBe("Sem categoria");
   });
 });

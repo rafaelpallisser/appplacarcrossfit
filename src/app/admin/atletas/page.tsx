@@ -10,6 +10,11 @@ const chave = (a: Linha) => `${a.nome.toLowerCase()}|${a.divisao.toLowerCase()}`
 
 export default function Atletas() {
   const { dados, recarregar } = useAdmin();
+  const [mostrarImportar, setMostrarImportar] = useState(false);
+  const [novoNome, setNovoNome] = useState("");
+  const [novaCategoria, setNovaCategoria] = useState("");
+  const [msgAdicionar, setMsgAdicionar] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [adicionando, setAdicionando] = useState(false);
   const [texto, setTexto] = useState("");
   const [busca, setBusca] = useState("");
   const [filtroDiv, setFiltroDiv] = useState("");
@@ -45,6 +50,27 @@ export default function Atletas() {
     .filter((a) => (filtroDiv ? a.divisao.trim() === filtroDiv : true))
     .filter((a) => a.nome.toLowerCase().includes(busca.trim().toLowerCase()))
     .sort((a, b) => a.divisao.localeCompare(b.divisao, "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR"));
+
+  async function adicionarAtleta(e: React.FormEvent) {
+    e.preventDefault();
+    if (!dados.campeonatoId || !novoNome.trim()) return;
+    setAdicionando(true);
+    setMsgAdicionar(null);
+    try {
+      const { error } = await supabase()
+        .from("atletas")
+        .insert({ campeonato_id: dados.campeonatoId, nome: novoNome.trim(), divisao: novaCategoria.trim() });
+      if (error) throw error;
+      setMsgAdicionar({ tipo: "ok", texto: `${novoNome.trim()} adicionado(a).` });
+      setNovoNome("");
+      setNovaCategoria("");
+      await recarregar();
+    } catch (e) {
+      setMsgAdicionar({ tipo: "erro", texto: `Não foi possível adicionar: ${(e as { message?: string }).message ?? "erro"}` });
+    } finally {
+      setAdicionando(false);
+    }
+  }
 
   async function importar() {
     if (!dados.campeonatoId || novas.length === 0) return;
@@ -106,32 +132,62 @@ export default function Atletas() {
   return (
     <>
       <h2>Atletas</h2>
-      <section className="painel">
-        <h3>Importar lista</h3>
-        <p className="mudo pequeno" style={{ margin: 0 }}>
-          Uma linha por atleta, no formato <b>Nome; Divisão</b> (ex.: <i>João Silva; Amador Masculino</i>). Dá para colar direto de uma planilha com duas colunas.
-        </p>
-        <div className="campo">
-          <label htmlFor="lista">Lista de atletas</label>
-          <textarea id="lista" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"João Silva; Amador Masculino\nMaria Souza; Amador Feminino"} />
-        </div>
+      <form className="painel" onSubmit={adicionarAtleta}>
+        <h3>Adicionar atleta</h3>
         <div className="linha">
-          <button type="button" className="btn" onClick={importar} disabled={ocupado || novas.length === 0}>
-            {novas.length === 0 ? "Importar" : `Importar ${novas.length} atleta${novas.length === 1 ? "" : "s"}`}
-          </button>
-          {lidas.length > novas.length && (
-            <span className="mudo pequeno">{lidas.length - novas.length} linha(s) já cadastrada(s) ou repetida(s) serão ignoradas.</span>
-          )}
-          {lidas.some((l) => !l.divisao) && <span className="pequeno" style={{ color: "var(--amarelo)" }}>Linhas sem divisão vão para “Sem divisão”.</span>}
+          <div className="campo espaco" style={{ minWidth: 200 }}>
+            <label htmlFor="novo-nome">Nome</label>
+            <input id="novo-nome" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} maxLength={80} />
+          </div>
+          <div className="campo" style={{ minWidth: 200 }}>
+            <label htmlFor="nova-categoria">Categoria</label>
+            <input
+              id="nova-categoria"
+              list="lista-divisoes"
+              value={novaCategoria}
+              onChange={(e) => setNovaCategoria(e.target.value)}
+              maxLength={60}
+            />
+          </div>
+          <button className="btn" type="submit" disabled={adicionando || !novoNome.trim()}>Adicionar</button>
         </div>
-        {msg && <div className={`msg ${msg.tipo}`} role={msg.tipo === "erro" ? "alert" : "status"}>{msg.texto}</div>}
-      </section>
+        {msgAdicionar && <div className={`msg ${msgAdicionar.tipo}`} role={msgAdicionar.tipo === "erro" ? "alert" : "status"}>{msgAdicionar.texto}</div>}
+      </form>
+
+      <div className="linha">
+        <button type="button" className="btn sec mini" onClick={() => setMostrarImportar((v) => !v)}>
+          {mostrarImportar ? "Ocultar importação em lista" : "Importar lista"}
+        </button>
+      </div>
+
+      {mostrarImportar && (
+        <section className="painel sem-borda">
+          <h3>Importar lista</h3>
+          <p className="mudo pequeno" style={{ margin: 0 }}>
+            Uma linha por atleta, no formato <b>Nome; Categoria</b> (ex.: <i>João Silva; Amador Masculino</i>). Dá para colar direto de uma planilha com duas colunas.
+          </p>
+          <div className="campo">
+            <label htmlFor="lista">Lista de atletas</label>
+            <textarea id="lista" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"João Silva; Amador Masculino\nMaria Souza; Amador Feminino"} />
+          </div>
+          <div className="linha">
+            <button type="button" className="btn" onClick={importar} disabled={ocupado || novas.length === 0}>
+              {novas.length === 0 ? "Importar" : `Importar ${novas.length} atleta${novas.length === 1 ? "" : "s"}`}
+            </button>
+            {lidas.length > novas.length && (
+              <span className="mudo pequeno">{lidas.length - novas.length} linha(s) já cadastrada(s) ou repetida(s) serão ignoradas.</span>
+            )}
+            {lidas.some((l) => !l.divisao) && <span className="pequeno" style={{ color: "var(--amarelo)" }}>Linhas sem categoria vão para “Sem categoria”.</span>}
+          </div>
+          {msg && <div className={`msg ${msg.tipo}`} role={msg.tipo === "erro" ? "alert" : "status"}>{msg.texto}</div>}
+        </section>
+      )}
 
       <section className="painel sem-borda">
         <div className="linha">
           <h3 className="espaco">Cadastrados ({filtrados.length}{filtrados.length !== dados.atletas.length ? ` de ${dados.atletas.length}` : ""})</h3>
           <div className="campo" style={{ minWidth: 180 }}>
-            <label htmlFor="f-div">Divisão</label>
+            <label htmlFor="f-div">Categoria</label>
             <select id="f-div" value={filtroDiv} onChange={(e) => setFiltroDiv(e.target.value)}>
               <option value="">Todas</option>
               {divisoes.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -148,14 +204,14 @@ export default function Atletas() {
           <div className="tabela-rolagem">
             <table className="tabela-simples">
               <thead>
-                <tr><th>Nome</th><th>Divisão</th><th style={{ width: 1 }} /></tr>
+                <tr><th>Nome</th><th>Categoria</th><th style={{ width: 1 }} /></tr>
               </thead>
               <tbody>
                 {filtrados.map((a) =>
                   editId === a.id ? (
                     <tr key={a.id}>
                       <td><input aria-label="Nome" value={editNome} onChange={(e) => setEditNome(e.target.value)} /></td>
-                      <td><input aria-label="Divisão" list="lista-divisoes" value={editDiv} onChange={(e) => setEditDiv(e.target.value)} /></td>
+                      <td><input aria-label="Categoria" list="lista-divisoes" value={editDiv} onChange={(e) => setEditDiv(e.target.value)} /></td>
                       <td>
                         <div className="linha" style={{ flexWrap: "nowrap" }}>
                           <button type="button" className="btn mini" disabled={ocupado} onClick={() => salvarEdicao(a.id)}>Salvar</button>
@@ -166,7 +222,7 @@ export default function Atletas() {
                   ) : (
                     <tr key={a.id}>
                       <td>{a.nome}</td>
-                      <td>{a.divisao || <span className="mudo">Sem divisão</span>}</td>
+                      <td>{a.divisao || <span className="mudo">Sem categoria</span>}</td>
                       <td>
                         {confirmando === a.id ? (
                           <div className="linha" style={{ flexWrap: "nowrap" }}>

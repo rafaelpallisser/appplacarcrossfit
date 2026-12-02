@@ -205,7 +205,7 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                   {confirmandoCopia === divisao ? (
                     <>
                       <span className="pequeno" style={{ color: "var(--erro)" }}>
-                        Isso sobrescreve as raias já definidas nesta divisão. Confirmar?
+                        Isso sobrescreve as raias já definidas nesta categoria. Confirmar?
                       </span>
                       <button
                         type="button"
@@ -269,7 +269,7 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                           />
                         </div>
                         <div className="campo" style={{ minWidth: 160 }}>
-                          <label htmlFor={`div-${b.id}`}>Divisão</label>
+                          <label htmlFor={`div-${b.id}`}>Categoria</label>
                           <input
                             id={`div-${b.id}`}
                             value={draft[chaveDivisao] ?? b.divisao}

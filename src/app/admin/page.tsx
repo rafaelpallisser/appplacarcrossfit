@@ -50,7 +50,7 @@ export default function Inicio() {
       <div className="grade-2">
         <div className="painel sem-borda"><span className="rotulo">Provas</span><h2>{dados.provas.length}</h2></div>
         <div className="painel sem-borda"><span className="rotulo">Atletas</span><h2>{dados.atletas.length}</h2></div>
-        <div className="painel sem-borda"><span className="rotulo">Divisões</span><h2>{divisoes}</h2></div>
+        <div className="painel sem-borda"><span className="rotulo">Categorias</span><h2>{divisoes}</h2></div>
         <div className="painel sem-borda"><span className="rotulo">Resultados lançados</span><h2>{dados.resultados.length}</h2></div>
       </div>
 
@@ -58,8 +58,8 @@ export default function Inicio() {
         <h2>Como usar</h2>
         <ol style={{ margin: 0, paddingLeft: "1.2em", display: "flex", flexDirection: "column", gap: 6 }}>
           <li><Link href="/admin/provas">Provas</Link>: cadastre cada prova e suas pontuações (tempo, reps, carga, tempo ou reps...).</li>
-          <li><Link href="/admin/atletas">Atletas</Link>: cole a lista de inscritos no formato <b>Nome; Divisão</b>.</li>
-          <li><Link href="/admin/lancar">Lançar</Link>: escolha a prova e a divisão e digite os resultados. O placar público atualiza a cada 10 segundos.</li>
+          <li><Link href="/admin/atletas">Atletas</Link>: cole a lista de inscritos no formato <b>Nome; Categoria</b>.</li>
+          <li><Link href="/admin/lancar">Lançar</Link>: escolha a prova e a categoria e digite os resultados. O placar público atualiza a cada 10 segundos.</li>
         </ol>
       </div>
     </>

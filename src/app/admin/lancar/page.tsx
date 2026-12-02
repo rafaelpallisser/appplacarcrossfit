@@ -28,13 +28,13 @@ export default function Lancar() {
   const [atualizando, setAtualizando] = useState(false);
 
   const divisoes = useMemo(
-    () => [...new Set(dados.atletas.map((a) => a.divisao.trim() || "Sem divisão"))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    () => [...new Set(dados.atletas.map((a) => a.divisao.trim() || "Sem categoria"))].sort((a, b) => a.localeCompare(b, "pt-BR")),
     [dados.atletas],
   );
   const prova = dados.provas.find((p) => p.id === provaId) ?? dados.provas[0];
   const divAtual = divisoes.includes(divisao) ? divisao : (divisoes[0] ?? "");
   const atletas = dados.atletas
-    .filter((a) => (a.divisao.trim() || "Sem divisão") === divAtual)
+    .filter((a) => (a.divisao.trim() || "Sem categoria") === divAtual)
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   const resultadoAtual = (pontuacaoId: string, atletaId: string): Resultado | null => {
@@ -158,7 +158,7 @@ export default function Lancar() {
             </select>
           </div>
           <div className="campo">
-            <label htmlFor="sel-div">Divisão</label>
+            <label htmlFor="sel-div">Categoria</label>
             <select id="sel-div" value={divAtual} onChange={(e) => setDivisao(e.target.value)}>
               {divisoes.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>

@@ -207,7 +207,7 @@ function MeuHorarioConteudo() {
           ))}
         </datalist>
         {!atletaId && !carregando && !erro && (
-          <p className="mudo pequeno">Busque seu nome acima para ver sua divisão, posição e sua próxima bateria.</p>
+          <p className="mudo pequeno">Busque seu nome acima para ver sua categoria, posição e sua próxima bateria.</p>
         )}
       </section>
 

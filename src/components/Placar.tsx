@@ -18,7 +18,7 @@ function hora(iso: string): string {
 
 function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
   if (divisao.provas.length === 0) {
-    return <div className="msg">Nenhum resultado lançado nesta divisão ainda.</div>;
+    return <div className="msg">Nenhum resultado lançado nesta categoria ainda.</div>;
   }
   return (
     <div className="tabela-rolagem">
@@ -140,7 +140,7 @@ export default function PlacarPublico() {
         <AgendaAgora />
         {divisoes.length > 0 && atual && (
           <>
-            <div className="abas" role="tablist" aria-label="Divisões">
+            <div className="abas" role="tablist" aria-label="Categorias">
               {divisoes.map((d) => (
                 <button
                   key={d.nome}

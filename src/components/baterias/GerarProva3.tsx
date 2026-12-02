@@ -164,13 +164,13 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
             <h3>{divisao}</h3>
             {semVagaPorDivisao[divisao]?.length > 0 && (
               <div className="msg erro" role="alert">
-                Atenção: não há vagas suficientes na Prova 3 para a divisão &quot;{divisao}&quot;.{" "}
+                Atenção: não há vagas suficientes na Prova 3 para a categoria &quot;{divisao}&quot;.{" "}
                 {semVagaPorDivisao[divisao].length} atleta(s) ficarão sem bateria:{" "}
                 {semVagaPorDivisao[divisao].map((d) => d.nome).join(", ")}.
               </div>
             )}
             {lista.length === 0 ? (
-              <p className="mudo pequeno">Nenhum atleta classificado nesta divisão ainda.</p>
+              <p className="mudo pequeno">Nenhum atleta classificado nesta categoria ainda.</p>
             ) : (
               <table className="tabela-simples">
                 <thead>
@@ -230,7 +230,7 @@ export default function GerarProva3({ dados, agenda, aoMudar }: GerarProva3Props
               <tr>
                 <th>Posição</th>
                 <th>Nome</th>
-                <th>Divisão</th>
+                <th>Categoria</th>
                 <th>Bateria</th>
                 <th>Raia</th>
               </tr>
