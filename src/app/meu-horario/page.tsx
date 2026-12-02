@@ -70,7 +70,7 @@ function mensagemEstado(estado: EstadoAtleta): string {
     case "concluida":
       return "Bateria concluída";
     case "aguardando":
-      return `Faltam ${estado.antes} bateria${estado.antes === 1 ? "" : "s"}`;
+      return `Faltam ${estado.antes} bateria${estado.antes === 1 ? "" : "s"} para sua próxima prova`;
     case "sem_bateria":
       return "";
   }

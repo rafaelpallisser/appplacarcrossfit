@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DivisaoPlacar, Placar as PlacarTipo } from "@/lib/ranking";
 import AgendaAgora from "./AgendaAgora";
@@ -124,8 +125,8 @@ export default function PlacarPublico() {
             <div className={`ao-vivo ${erro || !ativo ? "parado" : ""}`}>
               {erro ? "Sem conexão" : dados ? `Atualizado ${hora(dados.geradoEm)}` : "Carregando"}
             </div>
-            <a className="btn sec mini" href="/meu-horario">Meu horário</a>
-            <a className="btn sec mini" href="/entrar">Área dos organizadores</a>
+            <Link className="btn sec mini" href="/meu-horario">Meu horário</Link>
+            <Link className="btn sec mini" href="/entrar">Área dos organizadores</Link>
           </div>
         </div>
       </header>
