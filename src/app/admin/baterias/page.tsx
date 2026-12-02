@@ -5,6 +5,7 @@ import { useAdmin } from "@/components/AdminProvider";
 import ImportarCsv from "@/components/baterias/ImportarCsv";
 import ListaBaterias from "@/components/baterias/ListaBaterias";
 import ControleEvento from "@/components/baterias/ControleEvento";
+import GerarProva3 from "@/components/baterias/GerarProva3";
 
 type Aba = "importar" | "baterias" | "controle" | "prova3";
 
@@ -56,7 +57,7 @@ export default function Baterias() {
           aoMudar={recarregar}
         />
       )}
-      {aba === "prova3" && <div className="msg">Em construção.</div>}
+      {aba === "prova3" && <GerarProva3 dados={dados} agenda={agenda} aoMudar={recarregar} />}
     </>
   );
 }
