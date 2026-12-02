@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAdmin } from "@/components/AdminProvider";
 import { supabase } from "@/lib/supabase/client";
-import { interpretarLancamento, valorParaCampo, type Pontuacao, type Resultado } from "@/lib/ranking";
+import { interpretarLancamento, valorParaCampo, type Pontuacao, type Resultado, type Tipo } from "@/lib/ranking";
 
 type Estado = { tipo: "salvando" | "salvo" | "erro"; msg?: string };
 
@@ -17,6 +17,28 @@ const DICA: Record<string, string> = {
   distancia: "m",
   pontos: "pts",
 };
+
+const AJUDA_TIPO: Record<Tipo, { exemplo: string; obs: string }> = {
+  tempo: { exemplo: "07:30 ou 1:02:03", obs: "Sempre com « : »." },
+  tempo_ou_reps: {
+    exemplo: "07:30 ou 92",
+    obs: "Com « : » = terminou naquele tempo. Só número = não terminou, fez essas reps.",
+  },
+  reps: { exemplo: "92", obs: "Número de repetições." },
+  carga: { exemplo: "102,5", obs: "Aceita vírgula. Em kg." },
+  distancia: { exemplo: "102,5", obs: "Aceita vírgula. Em metros." },
+  pontos: { exemplo: "102,5", obs: "Aceita vírgula." },
+};
+
+/** Exemplo concreto de "rounds+reps" para a primeira pontuação da prova que tiver reps por round. */
+function notaRepsPorRound(pontuacoes: Pontuacao[], tipo: Tipo): string | null {
+  const p = pontuacoes.find((x) => x.tipo === tipo && x.repsPorRound);
+  if (!p || !p.repsPorRound) return null;
+  const rounds = 2;
+  const resto = Math.max(1, Math.min(p.repsPorRound - 1, Math.floor(p.repsPorRound / 3)));
+  const total = rounds * p.repsPorRound + resto;
+  return `"${p.nome}" tem ${p.repsPorRound} reps por round: digite ${rounds}+${resto} para ${rounds} rounds completos e mais ${resto} reps (= ${total} reps no total).`;
+}
 
 export default function Lancar() {
   const { dados, recarregar } = useAdmin();
@@ -32,6 +54,18 @@ export default function Lancar() {
     [dados.atletas],
   );
   const prova = dados.provas.find((p) => p.id === provaId) ?? dados.provas[0];
+  const tiposNaProva = useMemo(() => {
+    if (!prova) return [];
+    const vistos = new Set<Tipo>();
+    const lista: Tipo[] = [];
+    for (const p of prova.pontuacoes) {
+      if (!vistos.has(p.tipo)) {
+        vistos.add(p.tipo);
+        lista.push(p.tipo);
+      }
+    }
+    return lista;
+  }, [prova]);
   const divAtual = divisoes.includes(divisao) ? divisao : (divisoes[0] ?? "");
   const atletas = dados.atletas
     .filter((a) => (a.divisao.trim() || "Sem categoria") === divAtual)
@@ -166,7 +200,6 @@ export default function Lancar() {
         </div>
         <p className="mudo pequeno" style={{ margin: 0 }}>
           O resultado é salvo ao sair do campo ou ao apertar Enter (que pula para o próximo atleta). Apagar o campo remove o resultado.
-          {prova?.pontuacoes.some((p) => p.tipo === "tempo_ou_reps") && " Em “tempo ou reps”: use mm:ss se o atleta terminou, ou só o número de reps se não terminou."}
         </p>
       </div>
 
@@ -224,6 +257,38 @@ export default function Lancar() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {prova && tiposNaProva.length > 0 && (
+        <section className="painel sem-borda">
+          <h3>Como digitar o resultado de &quot;{prova.nome}&quot;</h3>
+          <table className="tabela-simples">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Exemplo</th>
+                <th>Observação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tiposNaProva.map((t) => (
+                <tr key={t}>
+                  <td>{DICA[t]}</td>
+                  <td>{AJUDA_TIPO[t].exemplo}</td>
+                  <td>{AJUDA_TIPO[t].obs}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(["reps", "tempo_ou_reps"] as Tipo[])
+            .filter((t) => tiposNaProva.includes(t))
+            .map((t) => notaRepsPorRound(prova.pontuacoes, t))
+            .filter((nota): nota is string => nota !== null)
+            .map((nota, i) => (
+              <p key={i} className="mudo pequeno" style={{ margin: 0 }}>{nota}</p>
+            ))}
+          <p className="mudo pequeno" style={{ margin: 0 }}>Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.</p>
+        </section>
       )}
     </>
   );
