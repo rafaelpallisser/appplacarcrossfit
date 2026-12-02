@@ -32,7 +32,7 @@ interface ResultadoRow {
 const TAMANHO_PAGINA = 1000;
 
 /** O Supabase devolve no máximo 1000 linhas por consulta; esta função lê todas. */
-async function lerTudo<T>(
+export async function lerTudo<T>(
   consulta: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
 ): Promise<T[]> {
   const todas: T[] = [];
