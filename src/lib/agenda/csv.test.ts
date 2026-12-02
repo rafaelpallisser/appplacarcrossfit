@@ -42,6 +42,20 @@ describe("parseCsvBaterias", () => {
     expect(b.erros.some((e) => e.toLowerCase().includes("repetid"))).toBe(true);
   });
 
+  it("casa atleta só dentro da divisão da bateria, mesmo com homônimo em outra divisão", () => {
+    const homonimos = [
+      atleta("a3", "Carlos Souza", "Amador Masculino"),
+      atleta("a4", "Carlos Souza", "RX Masculino"),
+    ];
+    const [rx] = parseCsvBaterias("1;1;08:00;08:10;RX Masculino;Carlos Souza;;;", homonimos, provas);
+    expect(rx.raias[0].atletaId).toBe("a4");
+    expect(rx.erros).toEqual([]);
+
+    const [amador] = parseCsvBaterias("1;2;08:20;08:30;Amador Masculino;Carlos Souza;;;", homonimos, provas);
+    expect(amador.raias[0].atletaId).toBe("a3");
+    expect(amador.erros).toEqual([]);
+  });
+
   it("ignora linhas vazias e permite raias vazias (menos de 4)", () => {
     const linhas = parseCsvBaterias("\n1;1;08:00;08:10;Amador Masculino;João Silva;;;\n\n", atletas, provas);
     expect(linhas).toHaveLength(1);
