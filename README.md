@@ -102,9 +102,14 @@ curl -i -X POST "$URL/rest/v1/provas" \
 
 ```
 supabase/schema.sql          tabelas, regras de segurança (RLS) e perfis
+supabase/baterias.sql        tabelas da agenda de baterias (baterias, bateria_raias) e colunas novas do campeonato
 src/lib/ranking/             cálculo do placar, leitura e formatação de resultados (com testes)
+src/lib/agenda/              lógica da agenda de baterias: CSV, tempos, consulta, Prova 3 (com testes)
 src/app/api/placar/          placar calculado no servidor, com cache de 10 s
-src/app/page.tsx             placar público
+src/app/api/agenda/          agenda calculada no servidor, com cache de 10 s
+src/app/page.tsx             placar público (com o bloco "Agora e próximas")
+src/app/meu-horario/         página pública em que o atleta vê a própria agenda e status
 src/app/entrar/              login e criação de conta
 src/app/admin/               início, provas, atletas, lançar, organizadores
+src/app/admin/baterias/      agenda: importar CSV, editar baterias, controle do evento, gerar raias da Prova 3
 ```

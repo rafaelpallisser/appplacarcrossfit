@@ -26,14 +26,22 @@ Dono do projeto: Rafael. Idioma da interface e da conversa: português do Brasil
 
 ```
 supabase/schema.sql          tabelas, RLS, gatilho que cria perfil "pendente", funções de papel
+supabase/baterias.sql        tabelas baterias e bateria_raias; colunas data_evento e atraso_min em campeonato
 src/lib/ranking/             calcular.ts (placar), parse.ts (lançamento), format.ts (exibição), testes
 src/lib/lerLista.ts          leitura da lista "Nome; Divisão" (+ teste)
+src/lib/agenda/              lógica pura da agenda: types, tempo, consulta, csv, prova3, wire, index (barrel); testes ao lado
 src/lib/supabase/            client.ts (navegador, criado sob demanda), dados.ts (leitura paginada)
+src/lib/supabase/agenda-dados.ts  leitura paginada dos dados da agenda
 src/app/api/placar/route.ts  calcula o placar no servidor, Cache-Control s-maxage=10
-src/components/Placar.tsx    placar público (polling de 10 s)
+src/app/api/agenda/route.ts  agenda calculada no servidor, mesmo padrão de cache de 10 s do placar
+src/components/Placar.tsx    placar público (polling de 10 s); renderiza o bloco AgendaAgora
+src/components/AgendaAgora.tsx  bloco público "Agora e próximas" (baterias em andamento e seguintes)
 src/components/AdminProvider.tsx  sessão, perfil, carga de dados, navegação do admin
 src/components/ProvaForm.tsx      formulário de prova e pontuações
+src/components/baterias/     ImportarCsv, ListaBaterias, ControleEvento, GerarProva3 (telas da agenda)
 src/app/admin/*              início, provas, atletas, lançar, organizadores
+src/app/admin/baterias/      agenda: importar CSV, editar baterias, controle do evento, gerar raias da Prova 3
+src/app/meu-horario/         página pública em que o atleta vê a própria agenda e status
 ```
 
 ## Regras que o código assume
@@ -46,8 +54,10 @@ src/app/admin/*              início, provas, atletas, lançar, organizadores
 
 ## Estado atual
 
-- Passam: `npm test` (24 testes), `npx tsc --noEmit`, `npx next build`.
+- Passam: `npm test` (50 testes, ranking + agenda), `npx tsc --noEmit`, `npx next build`.
 - Verificado visualmente: placar público no celular e no desktop, com dados de exemplo e Supabase simulado.
+- **Agenda de baterias adicionada:** importação de CSV, edição de baterias, controle do evento (data, atraso, iniciar próxima bateria), geração das raias da Prova 3 por classificação, bloco público "Agora e próximas", página `/meu-horario`. Coberta por testes automatizados (módulo `src/lib/agenda/`), `tsc` e build.
+- **Pendente, não verificado:** fluxo ponta a ponta numa execução real (navegador + Supabase real): importar o CSV real do evento → gerar raias da Prova 3 → conferir o bloco público e `/meu-horario`. O CSV real ainda não estava disponível durante o desenvolvimento. Fazer isso antes do evento, com `supabase/baterias.sql` já aplicado.
 - **Não testado contra um Supabase real:** login, aprovação de organizadores, políticas RLS, telas de admin. O README tem uma conferência de segurança para fazer após publicar.
 
 ## Limites conhecidos / próximos passos possíveis
