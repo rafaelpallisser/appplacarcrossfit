@@ -229,8 +229,12 @@ function MeuHorarioConteudo() {
                 <div className="rotulo">Posição</div>
                 <div style={{ fontFamily: "var(--fonte-titulo)", fontStyle: "italic", fontWeight: 800, fontSize: "1.6rem", lineHeight: 1 }}>
                   {divisaoInfo.linha.posicao}º
+                  {divisaoInfo.linha.empate && <span className="empate-marca" title="Posição empatada">*</span>}
                 </div>
                 <div className="mudo pequeno">{divisaoInfo.linha.total} pts</div>
+                {divisaoInfo.linha.empate && (
+                  <div className="mudo pequeno">* Posição empatada após todos os critérios de desempate.</div>
+                )}
               </div>
             </div>
 

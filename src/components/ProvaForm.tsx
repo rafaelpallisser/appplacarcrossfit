@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAdmin } from "@/components/AdminProvider";
 import { supabase } from "@/lib/supabase/client";
 import type { Melhor, Prova, Tipo } from "@/lib/ranking";
 
@@ -48,6 +49,7 @@ interface Props {
 }
 
 export default function ProvaForm({ campeonatoId, prova, proximaOrdem, aoSalvar, aoCancelar }: Props) {
+  const { dados } = useAdmin();
   const [nome, setNome] = useState(prova?.nome ?? "");
   const [linhas, setLinhas] = useState<LinhaForm[]>(
     prova && prova.pontuacoes.length > 0
@@ -149,6 +151,12 @@ export default function ProvaForm({ campeonatoId, prova, proximaOrdem, aoSalvar,
       </div>
 
       <span className="rotulo">Pontuações da prova</span>
+      {dados.sistemaPontuacao === "soma_colocacoes" && (
+        <p className="mudo pequeno" style={{ margin: 0 }}>
+          Sistema &quot;Soma das colocações&quot; ativo: a ordem das pontuações abaixo importa para o desempate — a
+          1ª cadastrada é a &quot;A&quot;, a 2ª é a &quot;B&quot;.
+        </p>
+      )}
       {linhas.map((l, i) => (
         <div key={l.chave} className="pont-linha">
           <div className="campo" style={{ gridColumn: "span 1" }}>

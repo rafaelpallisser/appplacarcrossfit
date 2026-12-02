@@ -11,6 +11,10 @@ export default function Inicio() {
   const [estado, setEstado] = useState<"" | "salvando" | "salvo" | "erro">("");
   const [erro, setErro] = useState("");
 
+  const [sistema, setSistema] = useState(dados.sistemaPontuacao);
+  const [estadoSistema, setEstadoSistema] = useState<"" | "salvando" | "salvo" | "erro">("");
+  const [erroSistema, setErroSistema] = useState("");
+
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     if (!dados.campeonatoId || !nome.trim()) return;
@@ -25,7 +29,28 @@ export default function Inicio() {
     setEstado("salvo");
   }
 
+  async function salvarSistema(e: React.FormEvent) {
+    e.preventDefault();
+    if (!dados.campeonatoId) return;
+    setEstadoSistema("salvando");
+    const { error } = await supabase()
+      .from("campeonato")
+      .update({ sistema_pontuacao: sistema })
+      .eq("id", dados.campeonatoId);
+    if (error) {
+      setErroSistema(error.message);
+      setEstadoSistema("erro");
+      return;
+    }
+    await recarregar();
+    setEstadoSistema("salvo");
+  }
+
   const divisoes = new Set(dados.atletas.map((a) => a.divisao.trim()).filter(Boolean)).size;
+
+  const provasForaDoFormato =
+    sistema === "soma_colocacoes" &&
+    (dados.provas.length !== 3 || dados.provas.some((p) => p.pontuacoes.length !== 2));
 
   return (
     <>
@@ -45,6 +70,39 @@ export default function Inicio() {
         </div>
         {estado === "salvo" && <div className="msg ok" role="status">Nome atualizado.</div>}
         {estado === "erro" && <div className="msg erro" role="alert">Não foi possível salvar: {erro}</div>}
+      </form>
+
+      <form className="painel" onSubmit={salvarSistema}>
+        <h2>Sistema de pontuação</h2>
+        <div className="linha">
+          <div className="campo espaco" style={{ minWidth: 220 }}>
+            <label htmlFor="sistema-pontuacao">Como somar e desempatar</label>
+            <select
+              id="sistema-pontuacao"
+              value={sistema}
+              onChange={(e) => { setSistema(e.target.value as typeof sistema); setEstadoSistema(""); }}
+            >
+              <option value="tabela_b">Tabela B (padrão: 1º=100, 2º=95... maior pontos vence)</option>
+              <option value="soma_colocacoes">Soma das colocações (regulamento: 1º=1pt, 2º=2pts... menor pontos vence)</option>
+            </select>
+          </div>
+          <button className="btn" type="submit" disabled={estadoSistema === "salvando" || !dados.campeonatoId}>Salvar</button>
+        </div>
+        <p className="pequeno">
+          No modo &quot;Soma das colocações&quot;, a ordem de cadastro importa: a 1ª prova (por ordem) é a Prova 1, a
+          2ª é a Prova 2 e a 3ª é a Prova 3; dentro de cada prova, a 1ª pontuação cadastrada é a &quot;A&quot; e a 2ª
+          é a &quot;B&quot;. Esses nomes não precisam aparecer no cadastro — é só a posição que conta.
+        </p>
+        {provasForaDoFormato && (
+          <div className="msg erro" role="alert">
+            Atenção: o modo &quot;Soma das colocações&quot; espera exatamente 3 provas, cada uma com 2 pontuações.
+            Hoje há {dados.provas.length} prova(s) cadastrada(s){dados.provas.length > 0 && " (" +
+              dados.provas.map((p) => `${p.nome}: ${p.pontuacoes.length}`).join(", ") + ")"}. Os critérios de
+            desempate que dependem desse formato não serão aplicados até o cadastro ser ajustado.
+          </div>
+        )}
+        {estadoSistema === "salvo" && <div className="msg ok" role="status">Sistema de pontuação atualizado.</div>}
+        {estadoSistema === "erro" && <div className="msg erro" role="alert">Não foi possível salvar: {erroSistema}</div>}
       </form>
 
       <div className="grade-2">

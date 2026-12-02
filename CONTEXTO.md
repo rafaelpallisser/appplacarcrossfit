@@ -13,8 +13,10 @@ Dono do projeto: Rafael. Idioma da interface e da conversa: português do Brasil
 - **Stack:** Next.js (App Router) na Vercel + Supabase (Postgres e Auth). Tudo gratuito por enquanto. Sem Tailwind: CSS puro em `src/app/globals.css`.
 - **Acesso:** placar público sem login. Organizadores criam conta, ficam "pendentes" e o admin aprova em `/admin/organizadores`.
 - **Placar:** atualiza a cada 10 s por consulta a `/api/placar` (cache de 10 s na CDN). Sem Realtime no público, para não estourar o limite de 200 conexões do Supabase gratuito.
-- **Pontuação (tabela B):** 1º = 100, 2º = 95, 3º = 90... de 5 em 5, mínimo 0. Maior total lidera.
-- **Desempate:** mais 1º lugares nas provas (colocação na prova), depois 2º, 3º... Persistindo, divide a posição.
+- **Sistema de pontuação (configurável por campeonato, `campeonato.sistema_pontuacao`):**
+  - **Tabela B (padrão, `tabela_b`):** 1º = 100, 2º = 95, 3º = 90... de 5 em 5, mínimo 0. Maior total lidera. Desempate: mais 1º lugares nas provas (colocação na prova), depois 2º, 3º...
+  - **Soma das colocações (`soma_colocacoes`, modo opcional do Regulamento Montano Games 2026):** 1º = 1 ponto, 2º = 2 pontos... Menor total lidera. Desempate conta 1º/2º/3º lugares entre os **scores individuais** (cada pontuação de cada prova), não por prova. Se o cadastro tiver exatamente 3 provas de 2 pontuações cada, usa também os critérios do regulamento identificados **por posição** (nunca pelo nome digitado): a prova de maior ordem é "Prova 3" (sua 1ª pontuação é "3A", a 2ª é "3B") — empate cai para "melhor 3A", depois "melhor 3B"; a 2ª prova por ordem é "Prova 2" ("2A"/"2B") — essas duas se desempatam uma pela outra. Critérios mais finos do regulamento (burpees por bloco em 1A/1B, splits em 2B) não são capturados pelo app — nesse caso ele só marca visualmente o empate (`*` ao lado da posição) e deixa o organizador resolver preenchendo `atletas.ordem_desempate_manual` em `/admin/atletas` (último critério, em qualquer modo; vazio = pior nessa comparação).
+  - Trocar o modo é feito em `/admin` ("Sistema de pontuação"); não afeta campeonatos já cadastrados, que continuam em `tabela_b` por padrão.
 - **Várias pontuações por prova:** cada uma é ranqueada separadamente por divisão. Pontos da prova = soma dos pontos × peso.
 - **Time cap:** tipo `tempo_ou_reps`. Quem terminou vem à frente (menor tempo). Quem não terminou é ordenado por reps (maior vence). Em prova de rounds, "reps por round" permite lançar `rounds+reps` (ex.: `5+12`).
 - **Divisões:** texto livre no cadastro do atleta ("Amador Masculino").
@@ -27,6 +29,7 @@ Dono do projeto: Rafael. Idioma da interface e da conversa: português do Brasil
 ```
 supabase/schema.sql          tabelas, RLS, gatilho que cria perfil "pendente", funções de papel
 supabase/baterias.sql        tabelas baterias e bateria_raias; colunas data_evento e atraso_min em campeonato
+supabase/pontuacao-regulamento.sql  coluna sistema_pontuacao em campeonato; ordem_desempate_manual em atletas
 src/lib/ranking/             calcular.ts (placar), parse.ts (lançamento), format.ts (exibição), testes
 src/lib/lerLista.ts          leitura da lista "Nome; Divisão" (+ teste)
 src/lib/agenda/              lógica pura da agenda: types, tempo, consulta, csv, prova3, wire, index (barrel); testes ao lado

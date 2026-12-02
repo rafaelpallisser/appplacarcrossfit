@@ -8,12 +8,18 @@ import type {
   Placar,
   Pontuacao,
   Resultado,
+  SistemaPontuacao,
 } from "./types";
 import { formatarValor } from "./format";
 
 /** Tabela B: 1º = 100, 2º = 95, 3º = 90... mínimo 0. */
 export function pontosPorColocacao(colocacao: number): number {
   return Math.max(0, 100 - 5 * (colocacao - 1));
+}
+
+/** Regulamento: pontos = a própria colocação (1º = 1 pt, 2º = 2 pts...). Usado com "menor total vence". */
+export function pontosPorColocacaoRegulamento(colocacao: number): number {
+  return colocacao;
 }
 
 /** Negativo se a vem antes de b (melhor), positivo se depois, 0 se empate. */
@@ -50,7 +56,18 @@ function compararContagem(a: number[], b: number[]): number {
   return 0;
 }
 
+/** Compara dois valores que podem não existir; quem não tem perde (vazio = "pior"). */
+function compararOpcional(a: number | null | undefined, b: number | null | undefined): number {
+  const av = a ?? null;
+  const bv = b ?? null;
+  if (av === bv) return 0;
+  if (av === null) return 1;
+  if (bv === null) return -1;
+  return av - bv;
+}
+
 function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar): DivisaoPlacar {
+  const modo: SistemaPontuacao = entrada.sistemaPontuacao ?? "tabela_b";
   const ids = new Set(atletas.map((a) => a.id));
   const resultadosDaDivisao = entrada.resultados.filter((r) => ids.has(r.atletaId));
   const porChave = new Map<string, Resultado>();
@@ -61,23 +78,80 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
     prova.pontuacoes.some((p) => resultadosDaDivisao.some((r) => r.pontuacaoId === p.id)),
   );
 
+  // Pares de pontuações que se desempatam uma pela outra, e o par usado nos critérios
+  // finais de desempate geral (3A/3B) — só no modo "soma_colocacoes", identificados pela
+  // POSIÇÃO (ordem) das provas/pontuações, nunca pelo nome que o organizador escolher.
+  const paresDesempateCruzado = new Map<string, string>(); // pontuacaoId -> id da pontuação-par
+  let pontuacoesCauda: [Pontuacao, Pontuacao] | null = null; // [3A, 3B]
+  if (modo === "soma_colocacoes") {
+    const duasPontuacoes = (pr: (typeof provasOrdenadas)[number] | undefined): [Pontuacao, Pontuacao] | null => {
+      if (!pr) return null;
+      const ps = [...pr.pontuacoes].sort((a, b) => a.ordem - b.ordem);
+      return ps.length >= 2 ? [ps[0], ps[1]] : null;
+    };
+    const par2 = duasPontuacoes(provasOrdenadas[1]); // 2ª prova por ordem = "Prova 2" (2A/2B)
+    if (par2) {
+      paresDesempateCruzado.set(par2[0].id, par2[1].id);
+      paresDesempateCruzado.set(par2[1].id, par2[0].id);
+    }
+    const par3 = duasPontuacoes(provasOrdenadas[2]); // 3ª prova por ordem = "Prova 3" (3A/3B)
+    if (par3) {
+      paresDesempateCruzado.set(par3[1].id, par3[0].id); // só 3B cai para 3A (3A não tem dependência entrante)
+      pontuacoesCauda = par3;
+    }
+  }
+
   const celulas = new Map<string, Record<string, CelulaProva>>(); // atletaId -> provaId -> celula
   for (const a of atletas) celulas.set(a.id, {});
+
+  // Colocação final de cada pontuação (já com o desempate cruzado aplicado, quando houver),
+  // guardada por fora das células só para alimentar os critérios de cauda (3A/3B) depois.
+  const colocacaoFinalPorPontuacao = new Map<string, Map<string, number | null>>();
 
   for (const prova of provasAtivas) {
     const pontuacoes = [...prova.pontuacoes].sort((a, b) => a.ordem - b.ordem);
     const itensPorAtleta = new Map<string, ItemCelula[]>();
     for (const a of atletas) itensPorAtleta.set(a.id, []);
 
+    // Passo 1: colocação "bruta" de cada pontuação da prova, só pelo valor lançado —
+    // nunca a colocação já cruzada de outra pontuação, para não criar dependência circular.
+    const comResultadoPorPontuacao = new Map<string, { id: string; r: Resultado }[]>();
+    const colocacaoBrutaPorPontuacao = new Map<string, Map<string, number | null>>();
     for (const p of pontuacoes) {
       const comResultado = atletas
         .map((a) => ({ id: a.id, r: porChave.get(`${p.id}|${a.id}`) }))
         .filter((x): x is { id: string; r: Resultado } => x.r !== undefined);
+      comResultadoPorPontuacao.set(p.id, comResultado);
       const ranks = rankear(comResultado, (x, y) => compararResultados(p, x.r, y.r));
+      const mapaBruto = new Map<string, number | null>();
+      for (const a of atletas) mapaBruto.set(a.id, porChave.get(`${p.id}|${a.id}`) ? (ranks.get(a.id) ?? null) : null);
+      colocacaoBrutaPorPontuacao.set(p.id, mapaBruto);
+    }
+
+    // Passo 2: colocação final — igual à bruta, exceto quando a pontuação tem um par de
+    // desempate cruzado, aí o empate no valor cai para a colocação BRUTA do par (nunca a final).
+    for (const p of pontuacoes) {
+      const parId = paresDesempateCruzado.get(p.id);
+      let mapaFinal: Map<string, number | null>;
+      if (parId) {
+        const parBruto = colocacaoBrutaPorPontuacao.get(parId)!;
+        const comResultado = comResultadoPorPontuacao.get(p.id)!;
+        const ranksFinal = rankear(
+          comResultado,
+          (x, y) => compararResultados(p, x.r, y.r) || compararOpcional(parBruto.get(x.id), parBruto.get(y.id)),
+        );
+        mapaFinal = new Map<string, number | null>();
+        for (const a of atletas) mapaFinal.set(a.id, porChave.get(`${p.id}|${a.id}`) ? (ranksFinal.get(a.id) ?? null) : null);
+      } else {
+        mapaFinal = colocacaoBrutaPorPontuacao.get(p.id)!;
+      }
+      colocacaoFinalPorPontuacao.set(p.id, mapaFinal);
+
       for (const a of atletas) {
         const r = porChave.get(`${p.id}|${a.id}`);
-        const colocacao = r ? (ranks.get(a.id) ?? null) : null;
-        const pontos = colocacao ? pontosPorColocacao(colocacao) * p.peso : 0;
+        const colocacao = mapaFinal.get(a.id) ?? null;
+        const pontosFn = modo === "tabela_b" ? pontosPorColocacao : pontosPorColocacaoRegulamento;
+        const pontos = colocacao ? pontosFn(colocacao) * p.peso : 0;
         itensPorAtleta.get(a.id)!.push({
           pontuacaoId: p.id,
           nome: p.nome,
@@ -99,7 +173,7 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
     });
     const ranksProva = rankear(
       somas.filter((s) => s.temResultado),
-      (x, y) => y.pontos - x.pontos,
+      (x, y) => (modo === "tabela_b" ? y.pontos - x.pontos : x.pontos - y.pontos),
     );
     for (const s of somas) {
       celulas.get(s.id)![prova.id] = {
@@ -114,15 +188,54 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
     const porProva = celulas.get(a.id)!;
     const total = provasAtivas.reduce((s, pr) => s + (porProva[pr.id]?.pontos ?? 0), 0);
     const contagem: number[] = [];
-    for (const pr of provasAtivas) {
-      const c = porProva[pr.id]?.colocacao;
-      if (c) contagem[c - 1] = (contagem[c - 1] ?? 0) + 1;
+    if (modo === "tabela_b") {
+      for (const pr of provasAtivas) {
+        const c = porProva[pr.id]?.colocacao;
+        if (c) contagem[c - 1] = (contagem[c - 1] ?? 0) + 1;
+      }
+    } else {
+      // Desempate por score (não por prova): conta a colocação de cada pontuação individual.
+      for (const pr of provasAtivas) {
+        for (const item of porProva[pr.id]?.itens ?? []) {
+          if (item.colocacao) contagem[item.colocacao - 1] = (contagem[item.colocacao - 1] ?? 0) + 1;
+        }
+      }
     }
     for (let i = 0; i < contagem.length; i++) contagem[i] = contagem[i] ?? 0;
-    return { id: a.id, nome: a.nome, total, contagem, provas: porProva };
+    const cauda3A = pontuacoesCauda ? (colocacaoFinalPorPontuacao.get(pontuacoesCauda[0].id)?.get(a.id) ?? null) : null;
+    const cauda3B = pontuacoesCauda ? (colocacaoFinalPorPontuacao.get(pontuacoesCauda[1].id)?.get(a.id) ?? null) : null;
+    return {
+      id: a.id,
+      nome: a.nome,
+      total,
+      contagem,
+      provas: porProva,
+      cauda3A,
+      cauda3B,
+      manual: a.ordemDesempateManual ?? null,
+    };
   });
 
-  const posicoes = rankear(linhasBase, (x, y) => y.total - x.total || compararContagem(x.contagem, y.contagem));
+  const comparadorFinal = (x: (typeof linhasBase)[number], y: (typeof linhasBase)[number]) => {
+    const porTotal = modo === "tabela_b" ? y.total - x.total : x.total - y.total;
+    if (porTotal !== 0) return porTotal;
+    const porContagem = compararContagem(x.contagem, y.contagem);
+    if (porContagem !== 0) return porContagem;
+    if (modo === "soma_colocacoes") {
+      const porCauda = compararOpcional(x.cauda3A, y.cauda3A) || compararOpcional(x.cauda3B, y.cauda3B);
+      if (porCauda !== 0) return porCauda;
+    }
+    return compararOpcional(x.manual, y.manual);
+  };
+
+  const posicoes = rankear(linhasBase, comparadorFinal);
+
+  const contagemPorPosicao = new Map<number, number>();
+  for (const l of linhasBase) {
+    const pos = posicoes.get(l.id)!;
+    contagemPorPosicao.set(pos, (contagemPorPosicao.get(pos) ?? 0) + 1);
+  }
+
   const linhas: LinhaPlacar[] = [...linhasBase]
     .sort(
       (x, y) =>
@@ -135,6 +248,7 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
       total: l.total,
       contagem: l.contagem,
       provas: l.provas,
+      empate: (contagemPorPosicao.get(posicoes.get(l.id)!) ?? 1) > 1,
     }));
 
   return {

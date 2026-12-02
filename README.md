@@ -9,11 +9,13 @@ Placar ao vivo para campeonatos: provas com uma ou mais pontuações, lançament
 ## Regras de pontuação
 
 - Cada pontuação de uma prova é ranqueada separadamente, dentro da divisão.
-- **Tabela de pontos:** 1º = 100, 2º = 95, 3º = 90, e assim por diante, de 5 em 5 (mínimo 0). Empatados recebem os pontos da mesma posição.
 - Pontos da prova = soma dos pontos de cada pontuação × peso. Total do campeonato = soma das provas.
-- **Desempate no total:** mais 1º lugares nas provas, depois mais 2º lugares, e assim por diante. Se ainda empatar, dividem a posição.
 - Prova sem nenhum resultado lançado ainda não entra na soma. Atleta sem resultado numa prova que já tem lançamentos recebe 0 nela.
 - **Tempo ou reps (time cap):** quem terminou fica à frente (menor tempo vence). Quem não terminou é ordenado pelas reps feitas (maior vence).
+- O painel **"Sistema de pontuação"** em `/admin` escolhe, por campeonato, entre dois modos:
+  - **Tabela B (padrão):** 1º = 100, 2º = 95, 3º = 90... de 5 em 5 (mínimo 0). Maior total lidera. Desempate: mais 1º lugares nas provas, depois mais 2º lugares, e assim por diante.
+  - **Soma das colocações:** 1º = 1 ponto, 2º = 2 pontos... Menor total lidera. Desempate conta 1º/2º/3º lugares entre as pontuações individuais, com critérios extras do regulamento quando o cadastro tem 3 provas de 2 pontuações cada.
+- Em qualquer modo, se dois ou mais atletas continuarem empatados depois de todos os critérios automáticos, o placar marca a posição com `*` e o organizador pode resolver preenchendo "Desempate" em `/admin/atletas`.
 
 ### Como digitar os resultados
 

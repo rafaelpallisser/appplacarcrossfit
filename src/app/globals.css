@@ -99,6 +99,7 @@ table.placar { border-collapse: separate; border-spacing: 0; width: 100%; min-wi
 .placar td.col-prova { min-width: 150px; }
 .placar .colocacao { font-family: var(--fonte-titulo); font-style: italic; font-weight: 800; font-size: 1.35rem; line-height: 1; }
 .placar .colocacao small { font-size: 0.85rem; color: var(--amarelo); margin-left: 6px; }
+.empate-marca { color: var(--erro); font-size: 1rem; margin-left: 2px; }
 .placar .item { font-size: 0.85rem; color: var(--mudo); margin-top: 2px; }
 .placar .item b { color: var(--texto); font-weight: 600; }
 .placar .vazio { color: #555; }

@@ -31,7 +31,14 @@ export function useAdmin(): Contexto {
   return c;
 }
 
-const VAZIO: DadosCampeonato = { campeonatoId: null, nome: "Campeonato", provas: [], atletas: [], resultados: [] };
+const VAZIO: DadosCampeonato = {
+  campeonatoId: null,
+  nome: "Campeonato",
+  sistemaPontuacao: "tabela_b",
+  provas: [],
+  atletas: [],
+  resultados: [],
+};
 const VAZIO_AGENDA: DadosAgenda = { dataEvento: null, atrasoMin: 0, baterias: [] };
 
 type Estado =

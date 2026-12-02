@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useAdmin } from "@/components/AdminProvider";
 import { supabase } from "@/lib/supabase/client";
 import { lerLista, type LinhaLista as Linha } from "@/lib/lerLista";
-import type { Atleta } from "@/lib/ranking";
+import { calcularPlacar, type Atleta } from "@/lib/ranking";
 
 const chave = (a: Linha) => `${a.nome.toLowerCase()}|${a.divisao.toLowerCase()}`;
 
@@ -23,7 +23,19 @@ export default function Atletas() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editNome, setEditNome] = useState("");
   const [editDiv, setEditDiv] = useState("");
+  const [editDesempate, setEditDesempate] = useState("");
   const [confirmando, setConfirmando] = useState<string | null>(null);
+
+  const atletasEmpatados = useMemo(() => {
+    const placar = calcularPlacar(dados);
+    const ids = new Set<string>();
+    for (const divisao of placar.divisoes) {
+      for (const linha of divisao.linhas) {
+        if (linha.empate) ids.add(linha.atletaId);
+      }
+    }
+    return ids;
+  }, [dados]);
 
   const existentes = useMemo(() => new Set(dados.atletas.map(chave)), [dados.atletas]);
   const lidas = useMemo(() => lerLista(texto), [texto]);
@@ -101,14 +113,22 @@ export default function Atletas() {
     setEditId(a.id);
     setEditNome(a.nome);
     setEditDiv(a.divisao);
+    setEditDesempate(a.ordemDesempateManual != null ? String(a.ordemDesempateManual) : "");
     setConfirmando(null);
   }
 
   async function salvarEdicao(id: string) {
     if (!editNome.trim()) return setMsg({ tipo: "erro", texto: "O nome não pode ficar vazio." });
+    const desempate = editDesempate.trim() === "" ? null : Number(editDesempate.trim());
+    if (desempate !== null && !Number.isFinite(desempate)) {
+      return setMsg({ tipo: "erro", texto: "O desempate manual precisa ser um número." });
+    }
     setOcupado(true);
     setMsg(null);
-    const { error } = await supabase().from("atletas").update({ nome: editNome.trim(), divisao: editDiv.trim() }).eq("id", id);
+    const { error } = await supabase()
+      .from("atletas")
+      .update({ nome: editNome.trim(), divisao: editDiv.trim(), ordem_desempate_manual: desempate })
+      .eq("id", id);
     setOcupado(false);
     if (error) return setMsg({ tipo: "erro", texto: `Não foi possível salvar: ${error.message}` });
     setEditId(null);
@@ -201,10 +221,15 @@ export default function Atletas() {
         {dados.atletas.length === 0 ? (
           <div className="msg">Nenhum atleta cadastrado ainda.</div>
         ) : (
+          <>
+          <p className="mudo pequeno" style={{ margin: "0 0 8px" }}>
+            &quot;Desempate&quot; é opcional e só é usado como último critério, quando dois ou mais atletas empatam em
+            tudo o mais — quem tiver o menor número fica na frente dentro do grupo empatado.
+          </p>
           <div className="tabela-rolagem">
             <table className="tabela-simples">
               <thead>
-                <tr><th>Nome</th><th>Categoria</th><th style={{ width: 1 }} /></tr>
+                <tr><th>Nome</th><th>Categoria</th><th>Desempate</th><th style={{ width: 1 }} /></tr>
               </thead>
               <tbody>
                 {filtrados.map((a) =>
@@ -212,6 +237,15 @@ export default function Atletas() {
                     <tr key={a.id}>
                       <td><input aria-label="Nome" value={editNome} onChange={(e) => setEditNome(e.target.value)} /></td>
                       <td><input aria-label="Categoria" list="lista-divisoes" value={editDiv} onChange={(e) => setEditDiv(e.target.value)} /></td>
+                      <td>
+                        <input
+                          aria-label="Desempate"
+                          type="number"
+                          style={{ width: 70 }}
+                          value={editDesempate}
+                          onChange={(e) => setEditDesempate(e.target.value)}
+                        />
+                      </td>
                       <td>
                         <div className="linha" style={{ flexWrap: "nowrap" }}>
                           <button type="button" className="btn mini" disabled={ocupado} onClick={() => salvarEdicao(a.id)}>Salvar</button>
@@ -221,8 +255,16 @@ export default function Atletas() {
                     </tr>
                   ) : (
                     <tr key={a.id}>
-                      <td>{a.nome}</td>
+                      <td>
+                        {a.nome}
+                        {atletasEmpatados.has(a.id) && (
+                          <span className="chip" style={{ marginLeft: 6, color: "var(--amarelo)" }} title="Posição empatada com outro(s) atleta(s) — preencha o Desempate para resolver.">
+                            Empate
+                          </span>
+                        )}
+                      </td>
                       <td>{a.divisao || <span className="mudo">Sem categoria</span>}</td>
+                      <td>{a.ordemDesempateManual ?? <span className="mudo">—</span>}</td>
                       <td>
                         {confirmando === a.id ? (
                           <div className="linha" style={{ flexWrap: "nowrap" }}>
@@ -245,6 +287,7 @@ export default function Atletas() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <datalist id="lista-divisoes">{divisoes.map((d) => <option key={d} value={d} />)}</datalist>
       </section>

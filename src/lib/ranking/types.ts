@@ -8,6 +8,13 @@ export type Tipo =
 
 export type Melhor = "menor" | "maior";
 
+/**
+ * tabela_b: 1º=100, 2º=95... maior total vence (padrão, comportamento de sempre).
+ * soma_colocacoes: pontos = colocação (1º=1pt...), menor total vence; desempate
+ * por score (não por prova), com os critérios extras do regulamento.
+ */
+export type SistemaPontuacao = "tabela_b" | "soma_colocacoes";
+
 export interface Pontuacao {
   id: string;
   provaId: string;
@@ -30,6 +37,8 @@ export interface Atleta {
   id: string;
   nome: string;
   divisao: string;
+  /** Último critério de desempate, só usado quando tudo mais empata. Vazio = "pior" nessa comparação. */
+  ordemDesempateManual?: number | null;
 }
 
 export interface Resultado {
@@ -44,6 +53,8 @@ export interface EntradaPlacar {
   provas: Prova[];
   atletas: Atleta[];
   resultados: Resultado[];
+  /** Padrão: "tabela_b" (não muda nada do comportamento de hoje). */
+  sistemaPontuacao?: SistemaPontuacao;
 }
 
 export interface ItemCelula {
@@ -66,9 +77,11 @@ export interface LinhaPlacar {
   nome: string;
   posicao: number;
   total: number;
-  /** contagem[k] = quantas provas o atleta terminou em (k+1)º lugar. */
+  /** contagem[k] = quantas provas (tabela_b) ou quantos scores (soma_colocacoes) o atleta terminou em (k+1)º lugar. */
   contagem: number[];
   provas: Record<string, CelulaProva>;
+  /** true quando 2+ atletas dividem essa posição final — sinal visual, não afeta pontos. */
+  empate: boolean;
 }
 
 export interface ProvaAtiva {

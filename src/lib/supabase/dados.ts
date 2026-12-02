@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Atleta, Pontuacao, Prova, Resultado, Tipo } from "@/lib/ranking";
+import type { Atleta, Pontuacao, Prova, Resultado, SistemaPontuacao, Tipo } from "@/lib/ranking";
 
 /* Linhas como vêm do banco */
 interface PontuacaoRow {
@@ -21,6 +21,7 @@ interface AtletaRow {
   id: string;
   nome: string;
   divisao: string;
+  ordem_desempate_manual: number | null;
 }
 interface ResultadoRow {
   pontuacao_id: string;
@@ -49,6 +50,7 @@ export async function lerTudo<T>(
 export interface DadosCampeonato {
   campeonatoId: string | null;
   nome: string;
+  sistemaPontuacao: SistemaPontuacao;
   provas: Prova[];
   atletas: Atleta[];
   resultados: Resultado[];
@@ -57,7 +59,7 @@ export interface DadosCampeonato {
 export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampeonato> {
   const { data: camp, error: erroCamp } = await db
     .from("campeonato")
-    .select("id,nome")
+    .select("id,nome,sistema_pontuacao")
     .order("criado_em", { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -68,7 +70,9 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
     lerTudo<PontuacaoRow>((a, b) =>
       db.from("pontuacoes").select("id,prova_id,nome,tipo,melhor,peso,reps_por_round,ordem").order("id").range(a, b),
     ),
-    lerTudo<AtletaRow>((a, b) => db.from("atletas").select("id,nome,divisao").order("id").range(a, b)),
+    lerTudo<AtletaRow>((a, b) =>
+      db.from("atletas").select("id,nome,divisao,ordem_desempate_manual").order("id").range(a, b),
+    ),
     lerTudo<ResultadoRow>((a, b) =>
       db.from("resultados").select("pontuacao_id,atleta_id,valor,terminou").order("id").range(a, b),
     ),
@@ -97,8 +101,14 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
   return {
     campeonatoId: camp?.id ?? null,
     nome: camp?.nome ?? "Campeonato",
+    sistemaPontuacao: (camp?.sistema_pontuacao as SistemaPontuacao | undefined) ?? "tabela_b",
     provas,
-    atletas: atletasRows,
+    atletas: atletasRows.map((a) => ({
+      id: a.id,
+      nome: a.nome,
+      divisao: a.divisao,
+      ordemDesempateManual: a.ordem_desempate_manual,
+    })),
     resultados: resRows.map((r) => ({
       pontuacaoId: r.pontuacao_id,
       atletaId: r.atleta_id,

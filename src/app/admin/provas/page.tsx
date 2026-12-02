@@ -80,6 +80,14 @@ export default function Provas() {
 
       {erro && <div className="msg erro" role="alert">{erro}</div>}
 
+      {dados.sistemaPontuacao === "soma_colocacoes" && (
+        <p className="mudo pequeno" style={{ margin: "0 0 12px" }}>
+          Sistema de pontuação atual: <b>Soma das colocações</b>. A ordem das provas abaixo importa para o
+          desempate: a 1ª é a Prova 1, a 2ª é a Prova 2, a 3ª é a Prova 3; dentro de cada prova, a 1ª pontuação
+          cadastrada é a &quot;A&quot; e a 2ª é a &quot;B&quot;.
+        </p>
+      )}
+
       {editando !== null && (
         <ProvaForm
           key={editando === "nova" ? "nova" : editando.id}

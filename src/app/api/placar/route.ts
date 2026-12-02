@@ -17,7 +17,7 @@ export async function GET() {
     const dados = await carregarCampeonato(db);
     const placar = calcularPlacar(dados);
     return Response.json(
-      { nome: dados.nome, placar, geradoEm: new Date().toISOString() },
+      { nome: dados.nome, sistemaPontuacao: dados.sistemaPontuacao, placar, geradoEm: new Date().toISOString() },
       { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=20" } },
     );
   } catch (e) {

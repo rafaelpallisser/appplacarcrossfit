@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DivisaoPlacar, Placar as PlacarTipo } from "@/lib/ranking";
+import type { DivisaoPlacar, Placar as PlacarTipo, SistemaPontuacao } from "@/lib/ranking";
 import AgendaAgora from "./AgendaAgora";
 
 interface Resposta {
   nome: string;
+  sistemaPontuacao: SistemaPontuacao;
   placar: PlacarTipo;
   geradoEm: string;
 }
@@ -37,7 +38,10 @@ function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
         <tbody>
           {divisao.linhas.map((l) => (
             <tr key={l.atletaId} className={l.posicao === 1 ? "podio-1" : undefined}>
-              <td className="col-pos">{l.posicao}º</td>
+              <td className="col-pos">
+                {l.posicao}º
+                {l.empate && <span className="empate-marca" title="Posição empatada">*</span>}
+              </td>
               <td className="col-atleta"><span className="nome">{l.nome}</span></td>
               <td className="col-total"><span className="grande">{l.total}</span></td>
               {divisao.provas.map((p) => {
@@ -66,6 +70,11 @@ function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
           ))}
         </tbody>
       </table>
+      {divisao.linhas.some((l) => l.empate) && (
+        <p className="mudo pequeno" style={{ margin: "6px 0 0" }}>
+          * Posição empatada após todos os critérios de desempate calculados.
+        </p>
+      )}
     </div>
   );
 }
@@ -157,7 +166,9 @@ export default function PlacarPublico() {
             </div>
             <TabelaDivisao divisao={atual} />
             <p className="mudo pequeno">
-              Pontos: 1º = 100, 2º = 95, 3º = 90 e assim por diante. Mais pontos lidera. Empate no total: mais 1º lugares nas provas.
+              {dados?.sistemaPontuacao === "soma_colocacoes"
+                ? "Pontos: 1º = 1 ponto, 2º = 2 pontos e assim por diante. Menos pontos lidera."
+                : "Pontos: 1º = 100, 2º = 95, 3º = 90 e assim por diante. Mais pontos lidera. Empate no total: mais 1º lugares nas provas."}
             </p>
           </>
         )}
