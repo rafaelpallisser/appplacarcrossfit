@@ -19,16 +19,27 @@ const DICA: Record<string, string> = {
 };
 
 const AJUDA_TIPO: Record<Tipo, { exemplo: string; obs: string }> = {
-  tempo: { exemplo: "07:30 ou 1:02:03", obs: "Sempre com « : »." },
+  tempo: { exemplo: "07:30 ou 1:02:03", obs: "No celular, digite só os números — o « : » aparece sozinho." },
   tempo_ou_reps: {
     exemplo: "07:30 ou 92",
-    obs: "Com « : » = terminou naquele tempo. Só número = não terminou, fez essas reps.",
+    obs: "Use o botão “Terminou”/“Reps” acima do campo para escolher o que digitar — com “Terminou”, o « : » aparece sozinho conforme você digita os números.",
   },
   reps: { exemplo: "92", obs: "Número de repetições." },
   carga: { exemplo: "102,5", obs: "Aceita vírgula. Em kg." },
   distancia: { exemplo: "102,5", obs: "Aceita vírgula. Em metros." },
   pontos: { exemplo: "102,5", obs: "Aceita vírgula." },
 };
+
+/**
+ * Formata dígitos puros como mm:ss (ou h:mm:ss) enquanto o organizador digita — o teclado
+ * numérico do celular não tem “:”, então os dois últimos dígitos viram sempre os segundos.
+ */
+function mascararTempoDigitado(bruto: string): string {
+  const digitos = bruto.replace(/\D/g, "").slice(0, 6);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 4) return `${digitos.slice(0, -2)}:${digitos.slice(-2)}`;
+  return `${digitos.slice(0, -4)}:${digitos.slice(-4, -2)}:${digitos.slice(-2)}`;
+}
 
 /** Exemplo concreto de "rounds+reps" para a primeira pontuação da prova que tiver reps por round. */
 function notaRepsPorRound(pontuacoes: Pontuacao[], tipo: Tipo): string | null {
@@ -47,6 +58,7 @@ export default function Lancar() {
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [estados, setEstados] = useState<Record<string, Estado>>({});
   const [overrides, setOverrides] = useState<Record<string, Resultado | null>>({});
+  const [terminouOverrides, setTerminouOverrides] = useState<Record<string, boolean>>({});
   const [atualizando, setAtualizando] = useState(false);
 
   const divisoes = useMemo(
@@ -77,6 +89,18 @@ export default function Lancar() {
     return dados.resultados.find((r) => r.pontuacaoId === pontuacaoId && r.atletaId === atletaId) ?? null;
   };
 
+  /** true = campo se comporta como "tempo" (máscara mm:ss, sem precisar digitar ":"). */
+  const ehModoTempo = (p: Pontuacao, atletaId: string): boolean => {
+    if (p.tipo === "tempo") return true;
+    if (p.tipo !== "tempo_ou_reps") return false;
+    const k = chave(p.id, atletaId);
+    if (k in terminouOverrides) return terminouOverrides[k];
+    return resultadoAtual(p.id, atletaId)?.terminou === true;
+  };
+
+  const definirTerminou = (p: Pontuacao, atletaId: string, valor: boolean) =>
+    setTerminouOverrides((s) => ({ ...s, [chave(p.id, atletaId)]: valor }));
+
   const marcar = (k: string, e: Estado | null) =>
     setEstados((s) => {
       const novo = { ...s };
@@ -85,7 +109,11 @@ export default function Lancar() {
       return novo;
     });
 
-  async function gravar(p: Pontuacao, atletaId: string, texto: string) {
+  async function gravar(p: Pontuacao, atletaId: string, textoBruto: string) {
+    // Tempo abaixo de 1 minuto digitado só com 1-2 dígitos (sem ":" ainda, pois a máscara
+    // só insere o ":" a partir do 3º dígito) — completa com "0:" antes de interpretar.
+    const texto =
+      ehModoTempo(p, atletaId) && /^\d{1,2}$/.test(textoBruto.trim()) ? `0:${textoBruto.trim()}` : textoBruto;
     const k = chave(p.id, atletaId);
     const lanc = interpretarLancamento(p, texto);
     const atual = resultadoAtual(p.id, atletaId);
@@ -147,6 +175,7 @@ export default function Lancar() {
     try {
       await recarregar();
       setOverrides({});
+      setTerminouOverrides({});
     } finally {
       setAtualizando(false);
     }
@@ -223,19 +252,41 @@ export default function Lancar() {
                     const r = resultadoAtual(p.id, a.id);
                     const valor = k in rascunho ? rascunho[k] : r ? valorParaCampo(p, r) : "";
                     const est = estados[k];
+                    const modoTempo = ehModoTempo(p, a.id);
                     return (
                       <td key={p.id}>
                         <div className="cel-lanca">
+                          {p.tipo === "tempo_ou_reps" && (
+                            <div className="linha" style={{ gap: 4, flexWrap: "nowrap" }}>
+                              <button
+                                type="button"
+                                className={`btn mini ${modoTempo ? "" : "sec"}`}
+                                aria-pressed={modoTempo}
+                                onClick={() => definirTerminou(p, a.id, true)}
+                              >
+                                Terminou
+                              </button>
+                              <button
+                                type="button"
+                                className={`btn mini ${modoTempo ? "sec" : ""}`}
+                                aria-pressed={!modoTempo}
+                                onClick={() => definirTerminou(p, a.id, false)}
+                              >
+                                Reps
+                              </button>
+                            </div>
+                          )}
                           <input
                             aria-label={`${a.nome}, ${p.nome}`}
                             data-col={p.id}
                             className={est?.tipo === "erro" ? "invalido" : undefined}
-                            inputMode={p.tipo === "tempo" ? "numeric" : "decimal"}
+                            inputMode={modoTempo ? "numeric" : "decimal"}
                             autoComplete="off"
                             value={valor}
-                            placeholder={DICA[p.tipo]}
+                            placeholder={p.tipo === "tempo_ou_reps" ? (modoTempo ? "mm:ss" : "reps") : DICA[p.tipo]}
                             onChange={(e) => {
-                              setRascunho((s) => ({ ...s, [k]: e.target.value }));
+                              const v = modoTempo ? mascararTempoDigitado(e.target.value) : e.target.value;
+                              setRascunho((s) => ({ ...s, [k]: v }));
                               if (est) marcar(k, null);
                             }}
                             onBlur={(e) => {

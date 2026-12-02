@@ -6,7 +6,7 @@ import { useAdmin } from "@/components/AdminProvider";
 import { supabase } from "@/lib/supabase/client";
 
 export default function Inicio() {
-  const { dados, recarregar } = useAdmin();
+  const { dados, agenda, recarregar } = useAdmin();
   const [nome, setNome] = useState(dados.nome);
   const [estado, setEstado] = useState<"" | "salvando" | "salvo" | "erro">("");
   const [erro, setErro] = useState("");
@@ -14,6 +14,42 @@ export default function Inicio() {
   const [sistema, setSistema] = useState(dados.sistemaPontuacao);
   const [estadoSistema, setEstadoSistema] = useState<"" | "salvando" | "salvo" | "erro">("");
   const [erroSistema, setErroSistema] = useState("");
+
+  const [resetAlvo, setResetAlvo] = useState<null | "resultados" | "baterias">(null);
+  const [estadoReset, setEstadoReset] = useState<"" | "resetando" | "erro">("");
+  const [erroReset, setErroReset] = useState("");
+
+  async function zerarResultados() {
+    setEstadoReset("resetando");
+    setErroReset("");
+    const { error } = await supabase().from("resultados").delete().not("id", "is", null);
+    if (error) {
+      setErroReset(error.message);
+      setEstadoReset("erro");
+      return;
+    }
+    await recarregar();
+    setResetAlvo(null);
+    setEstadoReset("");
+  }
+
+  async function zerarBaterias() {
+    if (!dados.campeonatoId) return;
+    setEstadoReset("resetando");
+    setErroReset("");
+    const { error } = await supabase()
+      .from("baterias")
+      .update({ status: "agendada" })
+      .eq("campeonato_id", dados.campeonatoId);
+    if (error) {
+      setErroReset(error.message);
+      setEstadoReset("erro");
+      return;
+    }
+    await recarregar();
+    setResetAlvo(null);
+    setEstadoReset("");
+  }
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -110,6 +146,41 @@ export default function Inicio() {
         <div className="painel sem-borda"><span className="rotulo">Atletas</span><h2>{dados.atletas.length}</h2></div>
         <div className="painel sem-borda"><span className="rotulo">Categorias</span><h2>{divisoes}</h2></div>
         <div className="painel sem-borda"><span className="rotulo">Resultados lançados</span><h2>{dados.resultados.length}</h2></div>
+      </div>
+
+      <div className="painel" style={{ borderLeftColor: "var(--erro)" }}>
+        <h2>Zona de risco</h2>
+        <p className="mudo pequeno" style={{ margin: 0 }}>
+          Ações sem volta. Use para recomeçar após um teste, ou corrigir um lançamento feito errado em massa.
+        </p>
+
+        <div className="linha" style={{ alignItems: "center" }}>
+          <span className="espaco">Zerar todos os resultados lançados ({dados.resultados.length})</span>
+          {resetAlvo === "resultados" ? (
+            <div className="linha" style={{ flexWrap: "nowrap" }}>
+              <span className="pequeno" style={{ color: "var(--erro)", whiteSpace: "nowrap" }}>Tem certeza que quer resetar?</span>
+              <button type="button" className="btn perigo mini" disabled={estadoReset === "resetando"} onClick={zerarResultados}>Sim, zerar</button>
+              <button type="button" className="btn sec mini" onClick={() => setResetAlvo(null)}>Cancelar</button>
+            </div>
+          ) : (
+            <button type="button" className="btn perigo mini" onClick={() => setResetAlvo("resultados")}>Zerar resultados</button>
+          )}
+        </div>
+
+        <div className="linha" style={{ alignItems: "center" }}>
+          <span className="espaco">Resetar todas as baterias para &quot;Agendada&quot; ({agenda.baterias.length})</span>
+          {resetAlvo === "baterias" ? (
+            <div className="linha" style={{ flexWrap: "nowrap" }}>
+              <span className="pequeno" style={{ color: "var(--erro)", whiteSpace: "nowrap" }}>Tem certeza que quer resetar?</span>
+              <button type="button" className="btn perigo mini" disabled={estadoReset === "resetando"} onClick={zerarBaterias}>Sim, resetar</button>
+              <button type="button" className="btn sec mini" onClick={() => setResetAlvo(null)}>Cancelar</button>
+            </div>
+          ) : (
+            <button type="button" className="btn perigo mini" onClick={() => setResetAlvo("baterias")}>Resetar baterias</button>
+          )}
+        </div>
+
+        {estadoReset === "erro" && <div className="msg erro" role="alert">Não foi possível resetar: {erroReset}</div>}
       </div>
 
       <div className="painel">
