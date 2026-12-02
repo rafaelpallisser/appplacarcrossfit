@@ -2,17 +2,41 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase, supabaseConfigurado } from "@/lib/supabase/client";
 
 export default function Entrar() {
   const router = useRouter();
+  const [checando, setChecando] = useState(true);
   const [modo, setModo] = useState<"entrar" | "criar">("entrar");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  // Se já existe uma sessão válida (ex.: voltou do placar), pula direto
+  // para /admin em vez de pedir login de novo à toa.
+  useEffect(() => {
+    if (!supabaseConfigurado) {
+      setChecando(false);
+      return;
+    }
+    let ativo = true;
+    supabase()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (!ativo) return;
+        if (data.session) {
+          router.replace("/admin");
+        } else {
+          setChecando(false);
+        }
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [router]);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -61,37 +85,43 @@ export default function Entrar() {
         </div>
       </header>
       <main className="pagina" style={{ maxWidth: 480 }}>
-        <div className="abas" role="tablist" aria-label="Acesso">
-          <button type="button" role="tab" className="aba" aria-selected={modo === "entrar"} onClick={() => setModo("entrar")}>Entrar</button>
-          <button type="button" role="tab" className="aba" aria-selected={modo === "criar"} onClick={() => setModo("criar")}>Criar conta</button>
-        </div>
-        <form className="painel" onSubmit={enviar}>
-          {modo === "criar" && (
-            <p className="mudo pequeno">
-              Depois de criar a conta, o administrador precisa aprovar o seu acesso antes de você cadastrar provas ou lançar resultados.
-            </p>
-          )}
-          <div className="campo">
-            <label htmlFor="email">E-mail</label>
-            <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="campo">
-            <label htmlFor="senha">Senha</label>
-            <input
-              id="senha"
-              type="password"
-              autoComplete={modo === "entrar" ? "current-password" : "new-password"}
-              required
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-            />
-          </div>
-          {erro && <div className="msg erro" role="alert">{erro}</div>}
-          {aviso && <div className="msg ok" role="status">{aviso}</div>}
-          <button className="btn" type="submit" disabled={ocupado}>
-            {ocupado ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Criar conta"}
-          </button>
-        </form>
+        {checando ? (
+          <div className="msg">Verificando sessão…</div>
+        ) : (
+          <>
+            <div className="abas" role="tablist" aria-label="Acesso">
+              <button type="button" role="tab" className="aba" aria-selected={modo === "entrar"} onClick={() => setModo("entrar")}>Entrar</button>
+              <button type="button" role="tab" className="aba" aria-selected={modo === "criar"} onClick={() => setModo("criar")}>Criar conta</button>
+            </div>
+            <form className="painel" onSubmit={enviar}>
+              {modo === "criar" && (
+                <p className="mudo pequeno">
+                  Depois de criar a conta, o administrador precisa aprovar o seu acesso antes de você cadastrar provas ou lançar resultados.
+                </p>
+              )}
+              <div className="campo">
+                <label htmlFor="email">E-mail</label>
+                <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div className="campo">
+                <label htmlFor="senha">Senha</label>
+                <input
+                  id="senha"
+                  type="password"
+                  autoComplete={modo === "entrar" ? "current-password" : "new-password"}
+                  required
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                />
+              </div>
+              {erro && <div className="msg erro" role="alert">{erro}</div>}
+              {aviso && <div className="msg ok" role="status">{aviso}</div>}
+              <button className="btn" type="submit" disabled={ocupado}>
+                {ocupado ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Criar conta"}
+              </button>
+            </form>
+          </>
+        )}
       </main>
     </>
   );
