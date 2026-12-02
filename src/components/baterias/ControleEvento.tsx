@@ -47,8 +47,15 @@ export default function ControleEvento({ campeonatoId, dataEvento, atrasoMin, ba
     .sort((a, b) => a.numero - b.numero)[0];
   const atual = baterias.find((b) => b.status === "em_andamento");
 
+  // Três estados possíveis:
+  // (a) nada em andamento e nada agendado -> evento encerrado, botão desabilitado;
+  // (b) uma bateria em andamento e há próxima agendada -> fluxo normal (concluir atual + iniciar próxima);
+  // (c) uma bateria em andamento e NÃO há próxima agendada -> é a última bateria do evento;
+  //     o clique deve apenas concluí-la, sem tentar iniciar nada.
+  const nadaParaFazer = !atual && !proxima;
+
   async function iniciarProxima() {
-    if (!proxima) return;
+    if (nadaParaFazer) return;
     setEstadoIniciar("salvando");
     setErroIniciar("");
     const db = supabase();
@@ -60,11 +67,13 @@ export default function ControleEvento({ campeonatoId, dataEvento, atrasoMin, ba
         return;
       }
     }
-    const { error } = await db.from("baterias").update({ status: "em_andamento" }).eq("id", proxima.id);
-    if (error) {
-      setErroIniciar(error.message);
-      setEstadoIniciar("erro");
-      return;
+    if (proxima) {
+      const { error } = await db.from("baterias").update({ status: "em_andamento" }).eq("id", proxima.id);
+      if (error) {
+        setErroIniciar(error.message);
+        setEstadoIniciar("erro");
+        return;
+      }
     }
     await aoMudar();
     setEstadoIniciar("");
@@ -105,20 +114,17 @@ export default function ControleEvento({ campeonatoId, dataEvento, atrasoMin, ba
       <div className="painel">
         <h2>Controle da agenda</h2>
         {atual && <p className="pequeno">Bateria em andamento: #{atual.numero} — {atual.provaNome} ({atual.divisao})</p>}
-        {proxima ? (
-          <p className="pequeno">Próxima bateria: #{proxima.numero} — {proxima.provaNome} ({proxima.divisao})</p>
-        ) : (
-          <p className="pequeno">Todas as baterias foram concluídas.</p>
-        )}
+        {proxima && <p className="pequeno">Próxima bateria: #{proxima.numero} — {proxima.provaNome} ({proxima.divisao})</p>}
+        {nadaParaFazer && <p className="pequeno">Todas as baterias foram concluídas.</p>}
         <div className="linha">
           <button
             type="button"
             className="btn"
             style={{ fontSize: "1.3rem", padding: "14px 28px" }}
-            disabled={!proxima || estadoIniciar === "salvando"}
+            disabled={nadaParaFazer || estadoIniciar === "salvando"}
             onClick={iniciarProxima}
           >
-            Iniciar próxima bateria
+            {proxima ? "Iniciar próxima bateria" : "Concluir última bateria"}
           </button>
         </div>
         {estadoIniciar === "erro" && <div className="msg erro" role="alert">Não foi possível atualizar: {erroIniciar}</div>}
