@@ -22,6 +22,7 @@ export type EstadoAtleta =
   | { tipo: "aquecer"; bateria: Bateria }
   | { tipo: "aguardando"; bateria: Bateria; antes: number };
 
+/** `minhasBaterias` deve estar ordenado por `numero` ascendente (normalmente o retorno de `bateriasDoAtleta`). */
 export function estadoDoAtleta(
   minhasBaterias: Bateria[],
   todasBaterias: Bateria[],
