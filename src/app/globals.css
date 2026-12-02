@@ -121,3 +121,16 @@ table.placar { border-collapse: separate; border-spacing: 0; width: 100%; min-wi
 @media (max-width: 760px) { .pont-linha { grid-template-columns: 1fr 1fr; } }
 
 .rodape { color: var(--mudo); font-size: 0.85rem; text-align: center; padding: 8px 16px 28px; }
+
+/* Público: bloco "Agora e próximas" */
+.agenda-agora { gap: 14px; }
+.agenda-bloco { display: flex; flex-direction: column; gap: 8px; }
+.agenda-bloco h2 { font-size: 1.1rem; }
+.agenda-lista { display: flex; flex-direction: column; gap: 10px; }
+.agenda-bateria { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--linha); background: var(--painel-2); }
+.agenda-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agenda-raias { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; }
+@media (max-width: 480px) {
+  .agenda-bateria { font-size: 0.9rem; padding: 6px 8px; }
+  .agenda-bloco h2 { font-size: 1rem; }
+}

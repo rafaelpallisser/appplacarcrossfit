@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DivisaoPlacar, Placar as PlacarTipo } from "@/lib/ranking";
+import AgendaAgora from "./AgendaAgora";
 
 interface Resposta {
   nome: string;
@@ -132,6 +133,7 @@ export default function PlacarPublico() {
         )}
         {!dados && !erro && <div className="msg">Carregando o placar…</div>}
         {dados && divisoes.length === 0 && <div className="msg">Nenhum atleta cadastrado ainda.</div>}
+        <AgendaAgora />
         {divisoes.length > 0 && atual && (
           <>
             <div className="abas" role="tablist" aria-label="Divisões">
@@ -156,7 +158,7 @@ export default function PlacarPublico() {
         )}
       </main>
       <footer className="rodape">
-        <a href="/entrar">Área dos organizadores</a>
+        <a href="/entrar">Área dos organizadores</a> · <a href="/meu-horario">Meu horário</a>
       </footer>
     </>
   );
