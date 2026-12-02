@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase, supabaseConfigurado } from "@/lib/supabase/client";
 import { carregarCampeonato, type DadosCampeonato } from "@/lib/supabase/dados";
+import { carregarAgenda } from "@/lib/supabase/agenda-dados";
+import type { DadosAgenda } from "@/lib/agenda";
 
 export type Papel = "pendente" | "organizador" | "admin";
 
@@ -17,6 +19,7 @@ interface Perfil {
 interface Contexto {
   perfil: Perfil;
   dados: DadosCampeonato;
+  agenda: DadosAgenda;
   recarregar: () => Promise<void>;
 }
 
@@ -29,6 +32,7 @@ export function useAdmin(): Contexto {
 }
 
 const VAZIO: DadosCampeonato = { campeonatoId: null, nome: "Campeonato", provas: [], atletas: [], resultados: [] };
+const VAZIO_AGENDA: DadosAgenda = { dataEvento: null, atrasoMin: 0, baterias: [] };
 
 type Estado =
   | { tipo: "carregando" }
@@ -43,16 +47,20 @@ const LINKS = [
   { href: "/admin/provas", rotulo: "Provas" },
   { href: "/admin/atletas", rotulo: "Atletas" },
   { href: "/admin/lancar", rotulo: "Lançar" },
+  { href: "/admin/baterias", rotulo: "Baterias" },
 ];
 
 export default function AdminProvider({ children }: { children: React.ReactNode }) {
   const caminho = usePathname();
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [dados, setDados] = useState<DadosCampeonato>(VAZIO);
+  const [agenda, setAgenda] = useState<DadosAgenda>(VAZIO_AGENDA);
 
   const recarregar = useCallback(async () => {
     const d = await carregarCampeonato(supabase());
     setDados(d);
+    const a = await carregarAgenda(supabase(), d);
+    setAgenda(a);
   }, []);
 
   const avaliar = useCallback(
@@ -112,8 +120,8 @@ export default function AdminProvider({ children }: { children: React.ReactNode 
   };
 
   const valor = useMemo<Contexto | null>(
-    () => (estado.tipo === "pronto" ? { perfil: estado.perfil, dados, recarregar } : null),
-    [estado, dados, recarregar],
+    () => (estado.tipo === "pronto" ? { perfil: estado.perfil, dados, agenda, recarregar } : null),
+    [estado, dados, agenda, recarregar],
   );
 
   const cabecalho = (extra?: React.ReactNode) => (
