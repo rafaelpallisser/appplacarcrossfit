@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAdmin } from "@/components/AdminProvider";
 import ImportarCsv from "@/components/baterias/ImportarCsv";
+import ListaBaterias from "@/components/baterias/ListaBaterias";
 
 type Aba = "importar" | "baterias" | "controle" | "prova3";
 
@@ -14,7 +15,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 ];
 
 export default function Baterias() {
-  const { dados, recarregar } = useAdmin();
+  const { dados, agenda, recarregar } = useAdmin();
   const [aba, setAba] = useState<Aba>("importar");
 
   if (!dados.campeonatoId) {
@@ -42,7 +43,9 @@ export default function Baterias() {
       {aba === "importar" && (
         <ImportarCsv campeonatoId={dados.campeonatoId} atletas={dados.atletas} provas={dados.provas} aoImportar={recarregar} />
       )}
-      {aba === "baterias" && <div className="msg">Em construção.</div>}
+      {aba === "baterias" && (
+        <ListaBaterias provas={dados.provas} atletas={dados.atletas} baterias={agenda.baterias} aoMudar={recarregar} />
+      )}
       {aba === "controle" && <div className="msg">Em construção.</div>}
       {aba === "prova3" && <div className="msg">Em construção.</div>}
     </>
