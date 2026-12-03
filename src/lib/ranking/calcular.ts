@@ -204,6 +204,7 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
     for (let i = 0; i < contagem.length; i++) contagem[i] = contagem[i] ?? 0;
     const cauda3A = pontuacoesCauda ? (colocacaoFinalPorPontuacao.get(pontuacoesCauda[0].id)?.get(a.id) ?? null) : null;
     const cauda3B = pontuacoesCauda ? (colocacaoFinalPorPontuacao.get(pontuacoesCauda[1].id)?.get(a.id) ?? null) : null;
+    const temResultado = provasAtivas.some((pr) => porProva[pr.id]?.colocacao !== null);
     return {
       id: a.id,
       nome: a.nome,
@@ -213,10 +214,15 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
       cauda3A,
       cauda3B,
       manual: a.ordemDesempateManual ?? null,
+      temResultado,
     };
   });
 
   const comparadorFinal = (x: (typeof linhasBase)[number], y: (typeof linhasBase)[number]) => {
+    // Quem não lançou nenhum resultado fica sempre por último, nos dois modos — sem isso,
+    // "menor total vence" (soma_colocacoes) colocaria um atleta zerado em 1º lugar.
+    if (x.temResultado !== y.temResultado) return x.temResultado ? -1 : 1;
+    if (!x.temResultado) return 0;
     const porTotal = modo === "tabela_b" ? y.total - x.total : x.total - y.total;
     if (porTotal !== 0) return porTotal;
     const porContagem = compararContagem(x.contagem, y.contagem);

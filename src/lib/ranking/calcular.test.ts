@@ -133,6 +133,47 @@ describe("calcularPlacar", () => {
     expect(sem.provas.p1.colocacao).toBeNull();
   });
 
+  it("atleta sem nenhum resultado lançado fica por último, não em 1º (tabela_b)", () => {
+    const p = prova("p1", 1, [pont("a", "p1")]);
+    const [div] = calcularPlacar({
+      provas: [p],
+      atletas: [atl("com"), atl("sem1"), atl("sem2")],
+      resultados: [res("a", "com", 10)],
+    }).divisoes;
+    const porNome = Object.fromEntries(div.linhas.map((l) => [l.nome, l]));
+    expect(porNome.com.posicao).toBe(1);
+    expect(porNome.sem1.posicao).toBe(2);
+    expect(porNome.sem2.posicao).toBe(2);
+    expect(porNome.sem1.empate).toBe(true);
+    expect(porNome.sem2.empate).toBe(true);
+  });
+
+  it("atleta sem nenhum resultado lançado fica por último, não em 1º (soma_colocacoes)", () => {
+    // Regressão: com "menor total vence", um atleta zerado (total 0) não pode ganhar de
+    // quem realmente competiu só porque nunca lançou nada.
+    const p1 = prova("p1", 1, [pont("1a", "p1"), pont("1b", "p1")]);
+    const p2 = prova("p2", 2, [pont("2a", "p2"), pont("2b", "p2")]);
+    const p3 = prova("p3", 3, [pont("3a", "p3"), pont("3b", "p3")]);
+    const atletas = [atl("competiu"), atl("zerado1"), atl("zerado2")];
+    const resultados = [
+      res("1a", "competiu", 10), res("1b", "competiu", 10),
+      res("2a", "competiu", 10), res("2b", "competiu", 10),
+      res("3a", "competiu", 10), res("3b", "competiu", 10),
+    ];
+    const { divisoes } = calcularPlacar({
+      provas: [p1, p2, p3],
+      atletas,
+      resultados,
+      sistemaPontuacao: "soma_colocacoes",
+    });
+    const porNome = Object.fromEntries(divisoes[0].linhas.map((l) => [l.nome, l]));
+    expect(porNome.competiu.posicao).toBe(1);
+    expect(porNome.competiu.total).toBe(6);
+    expect(porNome.zerado1.posicao).toBe(2);
+    expect(porNome.zerado2.posicao).toBe(2);
+    expect(porNome.zerado1.empate).toBe(true);
+  });
+
   it("divisões são ranqueadas separadamente", () => {
     const p = prova("p1", 1, [pont("a", "p1")]);
     const atletas = [atl("a", "Rx M"), atl("b", "Rx F"), atl("c", "Rx F")];
