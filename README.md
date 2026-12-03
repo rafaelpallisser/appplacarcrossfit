@@ -29,13 +29,18 @@ Placar ao vivo para campeonatos: provas com uma ou mais pontuações, lançament
 
 Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.
 
+## Logo da box e cartão de resultado
+
+- Em `/admin`, no painel **"Logo da box"**, envie uma imagem (PNG, JPG ou WEBP, até 3 MB). Ela aparece no topo do admin e do placar público, e também no cartão de resultado.
+- Em `/meu-horario`, depois de encontrar o atleta, o painel **"Compartilhar resultado"** gera uma imagem com a colocação final, categoria e nome do campeonato, para baixar e postar nas redes sociais.
+
 ## Publicação passo a passo
 
 ### 1. Supabase (banco e login)
 
 1. Crie uma conta em supabase.com e um projeto novo. Escolha a região **South America (São Paulo)**.
 2. No menu **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql` e clique em **Run**.
+3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql`, depois `supabase/pontuacao-regulamento.sql`, `supabase/desempate-pontuacao.sql` e `supabase/logo.sql`, clicando em **Run** a cada um.
 4. Em **Project Settings > API**, copie a **Project URL** e a chave **anon** (ou **publishable**). Nunca use a `service_role`.
 5. (Opcional) Em **Authentication > Providers > Email**, desligue **Confirm email** se quiser que os organizadores entrem sem confirmar o e-mail.
 
@@ -106,6 +111,10 @@ curl -i -X POST "$URL/rest/v1/provas" \
 ```
 supabase/schema.sql          tabelas, regras de segurança (RLS) e perfis
 supabase/baterias.sql        tabelas da agenda de baterias (baterias, bateria_raias) e colunas novas do campeonato
+supabase/pontuacao-regulamento.sql  sistema de pontuação configurável por campeonato
+supabase/desempate-pontuacao.sql    desempate manual por pontuação lançada
+supabase/logo.sql            bucket de Storage para a logo da box + coluna em campeonato
+src/components/CartaoResultado.tsx  imagem de resultado gerada no navegador (canvas) em /meu-horario
 src/lib/ranking/             cálculo do placar, leitura e formatação de resultados (com testes)
 src/lib/agenda/              lógica da agenda de baterias: CSV, tempos, consulta, Prova 3 (com testes)
 src/app/api/placar/          placar calculado no servidor, com cache de 10 s

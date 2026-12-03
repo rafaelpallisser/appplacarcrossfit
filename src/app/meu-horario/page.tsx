@@ -6,12 +6,14 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { bateriasDoAtleta, estadoDoAtleta, formatarHorario, horarioReal, type Bateria, type DadosAgenda, type EstadoAtleta } from "@/lib/agenda";
 import { deResposta, type RespostaAgenda } from "@/lib/agenda/wire";
 import type { Placar as PlacarTipo } from "@/lib/ranking";
+import CartaoResultado from "@/components/CartaoResultado";
 
 const CHAVE_LOCALSTORAGE = "placar:meuAtleta";
 const INTERVALO_TICK_MS = 30_000;
 
 interface RespostaPlacar {
   nome: string;
+  logoUrl: string | null;
   placar: PlacarTipo;
   geradoEm: string;
 }
@@ -76,7 +78,7 @@ function mensagemEstado(estado: EstadoAtleta): string {
   }
 }
 
-function MeuHorarioConteudo() {
+function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string | null) => void }) {
   const searchParams = useSearchParams();
   const atletaUrl = searchParams.get("atleta");
 
@@ -101,6 +103,7 @@ function MeuHorarioConteudo() {
         setPlacarResp(jp as RespostaPlacar);
         setAgenda(deResposta(ja as RespostaAgenda));
         setErro(null);
+        aoCarregarLogo((jp as RespostaPlacar).logoUrl ?? null);
       } catch (e) {
         if (cancelado) return;
         setErro(e instanceof Error ? e.message : "Falha ao carregar os dados");
@@ -257,6 +260,16 @@ function MeuHorarioConteudo() {
             )}
           </section>
 
+          <CartaoResultado
+            nomeCampeonato={placarResp?.nome ?? ""}
+            logoUrl={placarResp?.logoUrl ?? null}
+            nomeAtleta={divisaoInfo.linha.nome}
+            categoria={divisaoInfo.divisao.nome}
+            posicao={divisaoInfo.linha.posicao}
+            total={divisaoInfo.linha.total}
+            empate={divisaoInfo.linha.empate}
+          />
+
           {minhasBaterias.length > 0 && (
             <section className="painel sem-borda">
               <h3>Todas as suas baterias</h3>
@@ -313,13 +326,18 @@ function MeuHorarioConteudo() {
 }
 
 export default function MeuHorarioPagina() {
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
   return (
     <>
       <header className="topo">
         <div className="topo-interno">
-          <div className="marca">
-            <small>Agenda do atleta</small>
-            <h1>Meu horário</h1>
+          <div className="linha">
+            {logoUrl && <img src={logoUrl} alt="" className="logo-box" />}
+            <div className="marca">
+              <small>Agenda do atleta</small>
+              <h1>Meu horário</h1>
+            </div>
           </div>
           <Link className="btn sec mini" href="/">Ver placar</Link>
         </div>
@@ -331,7 +349,7 @@ export default function MeuHorarioPagina() {
           </main>
         }
       >
-        <MeuHorarioConteudo />
+        <MeuHorarioConteudo aoCarregarLogo={setLogoUrl} />
       </Suspense>
     </>
   );

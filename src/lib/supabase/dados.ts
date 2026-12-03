@@ -53,6 +53,7 @@ export interface DadosCampeonato {
   campeonatoId: string | null;
   nome: string;
   sistemaPontuacao: SistemaPontuacao;
+  logoUrl: string | null;
   provas: Prova[];
   atletas: Atleta[];
   resultados: Resultado[];
@@ -61,7 +62,7 @@ export interface DadosCampeonato {
 export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampeonato> {
   const { data: camp, error: erroCamp } = await db
     .from("campeonato")
-    .select("id,nome,sistema_pontuacao")
+    .select("id,nome,sistema_pontuacao,logo_url")
     .order("criado_em", { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -108,6 +109,7 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
     campeonatoId: camp?.id ?? null,
     nome: camp?.nome ?? "Campeonato",
     sistemaPontuacao: (camp?.sistema_pontuacao as SistemaPontuacao | undefined) ?? "tabela_b",
+    logoUrl: camp?.logo_url ?? null,
     provas,
     atletas: atletasRows.map((a) => ({
       id: a.id,

@@ -35,6 +35,7 @@ const VAZIO: DadosCampeonato = {
   campeonatoId: null,
   nome: "Campeonato",
   sistemaPontuacao: "tabela_b",
+  logoUrl: null,
   provas: [],
   atletas: [],
   resultados: [],
@@ -134,9 +135,12 @@ export default function AdminProvider({ children }: { children: React.ReactNode 
   const cabecalho = (extra?: React.ReactNode) => (
     <header className="topo">
       <div className="topo-interno">
-        <div className="marca">
-          <small>Área dos organizadores</small>
-          <h1>{dados.nome}</h1>
+        <div className="linha">
+          {dados.logoUrl && <img src={dados.logoUrl} alt="" className="logo-box" />}
+          <div className="marca">
+            <small>Área dos organizadores</small>
+            <h1>{dados.nome}</h1>
+          </div>
         </div>
         <div className="linha">
           <Link className="btn sec mini" href="/">Ver placar</Link>

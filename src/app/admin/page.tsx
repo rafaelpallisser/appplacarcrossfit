@@ -15,6 +15,9 @@ export default function Inicio() {
   const [estadoSistema, setEstadoSistema] = useState<"" | "salvando" | "salvo" | "erro">("");
   const [erroSistema, setErroSistema] = useState("");
 
+  const [estadoLogo, setEstadoLogo] = useState<"" | "enviando" | "salvo" | "erro">("");
+  const [erroLogo, setErroLogo] = useState("");
+
   const [resetAlvo, setResetAlvo] = useState<null | "resultados" | "baterias">(null);
   const [estadoReset, setEstadoReset] = useState<"" | "resetando" | "erro">("");
   const [erroReset, setErroReset] = useState("");
@@ -65,6 +68,60 @@ export default function Inicio() {
     setEstado("salvo");
   }
 
+  const TIPOS_LOGO_ACEITOS = ["image/png", "image/jpeg", "image/webp"];
+  const TAMANHO_MAX_LOGO = 3 * 1024 * 1024;
+
+  async function enviarLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!arquivo || !dados.campeonatoId) return;
+    if (!TIPOS_LOGO_ACEITOS.includes(arquivo.type)) {
+      setErroLogo("Use um arquivo PNG, JPG ou WEBP.");
+      setEstadoLogo("erro");
+      return;
+    }
+    if (arquivo.size > TAMANHO_MAX_LOGO) {
+      setErroLogo("A imagem deve ter até 3 MB.");
+      setEstadoLogo("erro");
+      return;
+    }
+    setEstadoLogo("enviando");
+    setErroLogo("");
+    try {
+      const db = supabase();
+      const { error: erroUpload } = await db.storage
+        .from("logos")
+        .upload("campeonato-logo", arquivo, { upsert: true, contentType: arquivo.type });
+      if (erroUpload) throw erroUpload;
+      const { data } = db.storage.from("logos").getPublicUrl("campeonato-logo");
+      const logoUrl = `${data.publicUrl}?v=${Date.now()}`;
+      const { error: erroSalvar } = await db.from("campeonato").update({ logo_url: logoUrl }).eq("id", dados.campeonatoId);
+      if (erroSalvar) throw erroSalvar;
+      await recarregar();
+      setEstadoLogo("salvo");
+    } catch (err) {
+      setErroLogo(`Não foi possível enviar: ${(err as { message?: string }).message ?? "erro"}`);
+      setEstadoLogo("erro");
+    }
+  }
+
+  async function removerLogo() {
+    if (!dados.campeonatoId) return;
+    setEstadoLogo("enviando");
+    setErroLogo("");
+    try {
+      const db = supabase();
+      await db.storage.from("logos").remove(["campeonato-logo"]);
+      const { error } = await db.from("campeonato").update({ logo_url: null }).eq("id", dados.campeonatoId);
+      if (error) throw error;
+      await recarregar();
+      setEstadoLogo("");
+    } catch (err) {
+      setErroLogo(`Não foi possível remover: ${(err as { message?: string }).message ?? "erro"}`);
+      setEstadoLogo("erro");
+    }
+  }
+
   async function salvarSistema(e: React.FormEvent) {
     e.preventDefault();
     if (!dados.campeonatoId) return;
@@ -107,6 +164,43 @@ export default function Inicio() {
         {estado === "salvo" && <div className="msg ok" role="status">Nome atualizado.</div>}
         {estado === "erro" && <div className="msg erro" role="alert">Não foi possível salvar: {erro}</div>}
       </form>
+
+      <div className="painel">
+        <h2>Logo da box</h2>
+        <div className="linha" style={{ alignItems: "center" }}>
+          {dados.logoUrl ? (
+            <img
+              src={dados.logoUrl}
+              alt="Logo atual"
+              style={{ height: 64, width: 64, objectFit: "contain", background: "var(--painel-2)", border: "1px solid var(--linha)" }}
+            />
+          ) : (
+            <span className="mudo pequeno">Nenhuma logo enviada ainda.</span>
+          )}
+          <div className="campo espaco" style={{ minWidth: 220 }}>
+            <label htmlFor="logo-upload">Enviar nova logo (PNG, JPG ou WEBP, até 3 MB)</label>
+            <input
+              id="logo-upload"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={enviarLogo}
+              disabled={estadoLogo === "enviando" || !dados.campeonatoId}
+            />
+          </div>
+          {dados.logoUrl && (
+            <button type="button" className="btn perigo mini" onClick={removerLogo} disabled={estadoLogo === "enviando"}>
+              Remover
+            </button>
+          )}
+        </div>
+        <p className="mudo pequeno" style={{ margin: 0 }}>
+          Aparece no topo do app (área dos organizadores e placar público) e na imagem de resultado que os atletas
+          podem baixar em &quot;Meu horário&quot;.
+        </p>
+        {estadoLogo === "enviando" && <div className="msg" role="status">Enviando…</div>}
+        {estadoLogo === "salvo" && <div className="msg ok" role="status">Logo atualizada.</div>}
+        {estadoLogo === "erro" && <div className="msg erro" role="alert">{erroLogo}</div>}
+      </div>
 
       <form className="painel" onSubmit={salvarSistema}>
         <h2>Sistema de pontuação</h2>

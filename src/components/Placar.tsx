@@ -8,6 +8,7 @@ import AgendaAgora from "./AgendaAgora";
 interface Resposta {
   nome: string;
   sistemaPontuacao: SistemaPontuacao;
+  logoUrl: string | null;
   placar: PlacarTipo;
   geradoEm: string;
 }
@@ -131,9 +132,12 @@ export default function PlacarPublico() {
     <>
       <header className="topo">
         <div className="topo-interno">
-          <div className="marca">
-            <small>Placar ao vivo</small>
-            <h1>{dados?.nome ?? "Campeonato"}</h1>
+          <div className="linha">
+            {dados?.logoUrl && <img src={dados.logoUrl} alt="" className="logo-box" />}
+            <div className="marca">
+              <small>Placar ao vivo</small>
+              <h1>{dados?.nome ?? "Campeonato"}</h1>
+            </div>
           </div>
           <div className="linha">
             <div className={`ao-vivo ${erro || !ativo ? "parado" : ""}`}>

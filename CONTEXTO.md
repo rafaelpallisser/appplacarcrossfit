@@ -24,6 +24,8 @@ Dono do projeto: Rafael. Idioma da interface e da conversa: português do Brasil
 - **Termo:** "prova" (não "workout").
 - **Visual:** preto, amarelo (#f6c90e) e branco, títulos em Barlow Condensed itálico caixa alta, inspirado nas artes do campeonato. Só tema escuro.
 - **Marca/nome do campeonato:** vem da tabela `campeonato` (editável em `/admin`).
+- **Logo da box (`campeonato.logo_url`):** upload em `/admin` ("Logo da box", bucket público `logos` no Storage, política reaproveitando `eh_organizador()`). Aparece no topo do admin e do placar público (`.logo-box` em `globals.css`) e, se presente, no cartão de resultado gerado em `/meu-horario`. Opcional: sem logo enviada, tudo funciona igual, só sem a imagem.
+- **Cartão de resultado (`/meu-horario`, componente `src/components/CartaoResultado.tsx`):** o atleta gera e baixa uma imagem PNG (gerada no navegador via `<canvas>`) com o nome do campeonato, sua colocação final, categoria e a logo da box (se houver), para postar nas redes sociais. Se a logo não puder ser desenhada no canvas (bloqueio de CORS), a imagem é gerada de novo sem ela em vez de falhar — nunca trava o fluxo principal.
 
 ## Onde está cada coisa
 
@@ -32,6 +34,8 @@ supabase/schema.sql          tabelas, RLS, gatilho que cria perfil "pendente", f
 supabase/baterias.sql        tabelas baterias e bateria_raias; colunas data_evento e atraso_min em campeonato
 supabase/pontuacao-regulamento.sql  coluna sistema_pontuacao em campeonato; ordem_desempate_manual em atletas
 supabase/desempate-pontuacao.sql    colunas ordem_desempate e observacao_desempate em resultados
+supabase/logo.sql             bucket "logos" (Storage) + coluna logo_url em campeonato
+src/components/CartaoResultado.tsx  gera e baixa a imagem de resultado (canvas) em /meu-horario
 src/lib/ranking/             calcular.ts (placar), parse.ts (lançamento), format.ts (exibição), testes
 src/lib/lerLista.ts          leitura da lista "Nome; Divisão" (+ teste)
 src/lib/agenda/              lógica pura da agenda: types, tempo, consulta, csv, prova3, wire, index (barrel); testes ao lado
