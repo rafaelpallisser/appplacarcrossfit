@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DivisaoPlacar, Placar as PlacarTipo, SistemaPontuacao } from "@/lib/ranking";
+import { rotuloPontuacao } from "@/lib/ranking";
 import AgendaAgora from "./AgendaAgora";
 
 interface Resposta {
@@ -19,11 +20,85 @@ function hora(iso: string): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-function TabelaDivisao({ divisao, provaFiltro }: { divisao: DivisaoPlacar; provaFiltro: string | null }) {
+function TabelaDivisao({
+  divisao,
+  provaFiltro,
+  sistemaPontuacao,
+}: {
+  divisao: DivisaoPlacar;
+  provaFiltro: string | null;
+  sistemaPontuacao: SistemaPontuacao;
+}) {
   if (divisao.provas.length === 0) {
     return <div className="msg">Nenhum resultado lançado nesta categoria ainda.</div>;
   }
   const provas = provaFiltro ? divisao.provas.filter((p) => p.id === provaFiltro) : divisao.provas;
+
+  if (sistemaPontuacao === "soma_colocacoes") {
+    const colunas = provas.flatMap((p) =>
+      p.pontuacoes.map((pt, i) => ({
+        provaId: p.id,
+        pontuacaoId: pt.id,
+        rotulo: rotuloPontuacao(p.numero, i),
+        titulo: `${p.nome} · ${pt.nome}`,
+      })),
+    );
+    return (
+      <div className="tabela-rolagem">
+        <table className="placar">
+          <thead>
+            <tr>
+              <th className="col-pos" scope="col">#</th>
+              <th className="col-atleta" scope="col">Atleta</th>
+              <th className="col-total" scope="col">Pontos</th>
+              {colunas.map((c) => (
+                <th key={c.pontuacaoId} scope="col" title={c.titulo}>{c.rotulo}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {divisao.linhas.map((l) => (
+              <tr key={l.atletaId} className={l.posicao === 1 ? "podio-1" : undefined}>
+                <td className="col-pos">
+                  {l.posicao}º
+                  {l.empate && <span className="empate-marca" title="Posição empatada">*</span>}
+                </td>
+                <td className="col-atleta"><span className="nome">{l.nome}</span></td>
+                <td className="col-total"><span className="grande">{l.total}</span></td>
+                {colunas.map((c) => {
+                  const item = l.provas[c.provaId]?.itens.find((i) => i.pontuacaoId === c.pontuacaoId);
+                  if (!item || item.colocacao === null) {
+                    return (
+                      <td key={c.pontuacaoId} className="col-prova"><span className="vazio">—</span></td>
+                    );
+                  }
+                  return (
+                    <td key={c.pontuacaoId} className="col-prova">
+                      <div className="colocacao">
+                        {item.colocacao}º<small>{item.pontos} pts</small>
+                      </div>
+                      <div className="item"><b>{item.valorTexto ?? "—"}</b></div>
+                      {item.observacaoDesempate && (
+                        <div className="mudo" style={{ fontSize: "0.78rem", fontStyle: "italic" }}>
+                          Desempate: {item.observacaoDesempate}
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {divisao.linhas.some((l) => l.empate) && (
+          <p className="mudo pequeno" style={{ margin: "6px 0 0" }}>
+            * Posição empatada após todos os critérios de desempate calculados.
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="tabela-rolagem">
       <table className="placar">
@@ -190,7 +265,7 @@ export default function PlacarPublico() {
                 ))}
               </select>
             </div>
-            <TabelaDivisao divisao={atual} provaFiltro={provaFiltroValido} />
+            <TabelaDivisao divisao={atual} provaFiltro={provaFiltroValido} sistemaPontuacao={dados?.sistemaPontuacao ?? "tabela_b"} />
             <p className="mudo pequeno">
               {dados?.sistemaPontuacao === "soma_colocacoes"
                 ? "Pontos: 1º = 1 ponto, 2º = 2 pontos e assim por diante. Menos pontos lidera."

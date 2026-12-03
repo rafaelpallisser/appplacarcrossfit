@@ -22,6 +22,11 @@ export function pontosPorColocacaoRegulamento(colocacao: number): number {
   return colocacao;
 }
 
+/** "1A", "2B", "3C"... — numeroProva vem de ProvaAtiva.numero, indicePontuacao é 0-based. */
+export function rotuloPontuacao(numeroProva: number, indicePontuacao: number): string {
+  return `${numeroProva}${String.fromCharCode(65 + indicePontuacao)}`;
+}
+
 /** Negativo se a vem antes de b (melhor), positivo se depois, 0 se empate. */
 export function compararResultados(p: Pontuacao, a: Resultado, b: Resultado): number {
   let bruto: number;
@@ -79,6 +84,7 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
   for (const r of resultadosDaDivisao) porChave.set(`${r.pontuacaoId}|${r.atletaId}`, r);
 
   const provasOrdenadas = [...entrada.provas].sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR"));
+  const numeroPorProva = new Map(provasOrdenadas.map((p, i) => [p.id, i + 1]));
   const provasAtivas = provasOrdenadas.filter((prova) =>
     prova.pontuacoes.some((p) => resultadosDaDivisao.some((r) => r.pontuacaoId === p.id)),
   );
@@ -265,7 +271,13 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
 
   return {
     nome,
-    provas: provasAtivas.map((p) => ({ id: p.id, nome: p.nome, ordem: p.ordem })),
+    provas: provasAtivas.map((p) => ({
+      id: p.id,
+      nome: p.nome,
+      ordem: p.ordem,
+      numero: numeroPorProva.get(p.id)!,
+      pontuacoes: [...p.pontuacoes].sort((a, b) => a.ordem - b.ordem).map((pt) => ({ id: pt.id, nome: pt.nome, ordem: pt.ordem })),
+    })),
     linhas,
   };
 }

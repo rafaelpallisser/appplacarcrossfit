@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { bateriasDoAtleta, estadoDoAtleta, formatarHorario, horarioReal, type Bateria, type DadosAgenda, type EstadoAtleta } from "@/lib/agenda";
 import { deResposta, type RespostaAgenda } from "@/lib/agenda/wire";
-import type { Placar as PlacarTipo } from "@/lib/ranking";
+import type { Placar as PlacarTipo, SistemaPontuacao } from "@/lib/ranking";
 import CartaoResultado from "@/components/CartaoResultado";
 
 const CHAVE_LOCALSTORAGE = "placar:meuAtleta";
@@ -13,6 +13,7 @@ const INTERVALO_TICK_MS = 30_000;
 
 interface RespostaPlacar {
   nome: string;
+  sistemaPontuacao: SistemaPontuacao;
   logoUrl: string | null;
   placar: PlacarTipo;
   geradoEm: string;
@@ -299,6 +300,14 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
                           <td>
                             {!celula || celula.colocacao === null ? (
                               <span className="mudo">—</span>
+                            ) : placarResp?.sistemaPontuacao === "soma_colocacoes" ? (
+                              celula.itens.map((i) => (
+                                <div key={i.pontuacaoId} className="mudo pequeno">
+                                  {celula.itens.length > 1 ? `${i.nome}: ` : ""}
+                                  {i.colocacao ? `${i.colocacao}º — ` : ""}
+                                  {i.valorTexto ?? "—"}
+                                </div>
+                              ))
                             ) : (
                               <>
                                 {celula.colocacao}º

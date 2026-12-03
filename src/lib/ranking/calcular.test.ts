@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularPlacar, pontosPorColocacao, pontosPorColocacaoRegulamento } from "./calcular";
+import { calcularPlacar, pontosPorColocacao, pontosPorColocacaoRegulamento, rotuloPontuacao } from "./calcular";
 import type { Atleta, Pontuacao, Prova, Resultado } from "./types";
 
 const pont = (id: string, provaId: string, over: Partial<Pontuacao> = {}): Pontuacao => ({
@@ -489,5 +489,36 @@ describe("desempate manual e flag de empate", () => {
     expect(m.B.posicao).toBe(1);
     expect(m.A.empate).toBe(true);
     expect(m.B.empate).toBe(true);
+  });
+});
+
+describe("rotuloPontuacao", () => {
+  it("monta o rótulo posicional 'número' + 'letra'", () => {
+    expect(rotuloPontuacao(1, 0)).toBe("1A");
+    expect(rotuloPontuacao(1, 1)).toBe("1B");
+    expect(rotuloPontuacao(2, 1)).toBe("2B");
+    expect(rotuloPontuacao(3, 2)).toBe("3C");
+  });
+});
+
+describe("ProvaAtiva.numero e ProvaAtiva.pontuacoes", () => {
+  it("numero reflete a posição entre TODAS as provas por ordem, não só as ativas", () => {
+    const p1 = prova("p1", 1, [pont("a1", "p1")]); // 1ª por ordem, sem lançamentos
+    const p2 = prova("p2", 2, [pont("a2", "p2")]); // 2ª por ordem, com lançamentos
+    const atletas = [atl("A"), atl("B")];
+    const resultados = [res("a2", "A", 10), res("a2", "B", 20)];
+    const [div] = calcularPlacar({ provas: [p1, p2], atletas, resultados }).divisoes;
+    expect(div.provas).toHaveLength(1);
+    expect(div.provas[0].id).toBe("p2");
+    expect(div.provas[0].numero).toBe(2);
+  });
+
+  it("pontuacoes vem ordenado por ordem, mesmo cadastradas fora de ordem", () => {
+    const p1 = prova("p1", 1, [pont("b", "p1", { nome: "Reps", ordem: 1 }), pont("a", "p1", { nome: "Tempo", ordem: 0 })]);
+    const atletas = [atl("A")];
+    const resultados = [res("a", "A", 10), res("b", "A", 5)];
+    const [div] = calcularPlacar({ provas: [p1], atletas, resultados }).divisoes;
+    expect(div.provas[0].pontuacoes.map((p) => p.id)).toEqual(["a", "b"]);
+    expect(div.provas[0].pontuacoes.map((p) => p.nome)).toEqual(["Tempo", "Reps"]);
   });
 });

@@ -97,6 +97,9 @@ export interface ProvaAtiva {
   id: string;
   nome: string;
   ordem: number;
+  /** Posição (1-based) entre TODAS as provas do campeonato por `ordem` — mesmo critério usado no desempate cruzado 2A/2B/3A/3B. Usado para rotular "1A"/"2B" etc. */
+  numero: number;
+  pontuacoes: { id: string; nome: string; ordem: number }[];
 }
 
 export interface DivisaoPlacar {
