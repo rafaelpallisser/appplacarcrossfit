@@ -19,10 +19,11 @@ function hora(iso: string): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
+function TabelaDivisao({ divisao, provaFiltro }: { divisao: DivisaoPlacar; provaFiltro: string | null }) {
   if (divisao.provas.length === 0) {
     return <div className="msg">Nenhum resultado lançado nesta categoria ainda.</div>;
   }
+  const provas = provaFiltro ? divisao.provas.filter((p) => p.id === provaFiltro) : divisao.provas;
   return (
     <div className="tabela-rolagem">
       <table className="placar">
@@ -31,7 +32,7 @@ function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
             <th className="col-pos" scope="col">#</th>
             <th className="col-atleta" scope="col">Atleta</th>
             <th className="col-total" scope="col">Pontos</th>
-            {divisao.provas.map((p) => (
+            {provas.map((p) => (
               <th key={p.id} scope="col">{p.nome}</th>
             ))}
           </tr>
@@ -45,7 +46,7 @@ function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
               </td>
               <td className="col-atleta"><span className="nome">{l.nome}</span></td>
               <td className="col-total"><span className="grande">{l.total}</span></td>
-              {divisao.provas.map((p) => {
+              {provas.map((p) => {
                 const c = l.provas[p.id];
                 if (!c || c.colocacao === null) {
                   return (
@@ -89,6 +90,7 @@ export default function PlacarPublico() {
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  const [provaFiltro, setProvaFiltro] = useState<string | null>(null);
   const [ativo, setAtivo] = useState(true);
   const busca = useRef<AbortController | null>(null);
 
@@ -127,6 +129,7 @@ export default function PlacarPublico() {
 
   const divisoes = dados?.placar.divisoes ?? [];
   const atual = divisoes.find((d) => d.nome === selecionada) ?? divisoes[0];
+  const provaFiltroValido = atual && provaFiltro && atual.provas.some((p) => p.id === provaFiltro) ? provaFiltro : null;
 
   return (
     <>
@@ -173,7 +176,21 @@ export default function PlacarPublico() {
                 </button>
               ))}
             </div>
-            <TabelaDivisao divisao={atual} />
+            <div className="linha">
+              <label className="rotulo" htmlFor="filtro-prova">Prova</label>
+              <select
+                id="filtro-prova"
+                value={provaFiltroValido ?? ""}
+                onChange={(e) => setProvaFiltro(e.target.value || null)}
+                style={{ width: "auto" }}
+              >
+                <option value="">Todas</option>
+                {atual.provas.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nome}</option>
+                ))}
+              </select>
+            </div>
+            <TabelaDivisao divisao={atual} provaFiltro={provaFiltroValido} />
             <p className="mudo pequeno">
               {dados?.sistemaPontuacao === "soma_colocacoes"
                 ? "Pontos: 1º = 1 ponto, 2º = 2 pontos e assim por diante. Menos pontos lidera."
