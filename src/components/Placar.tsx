@@ -61,6 +61,11 @@ function TabelaDivisao({ divisao }: { divisao: DivisaoPlacar }) {
                         {c.itens.length > 1 ? `${i.nome}: ` : ""}
                         <b>{i.valorTexto ?? "—"}</b>
                         {i.colocacao ? ` (${i.colocacao}º)` : ""}
+                        {i.observacaoDesempate && (
+                          <div className="mudo" style={{ fontSize: "0.78rem", fontStyle: "italic" }}>
+                            Desempate: {i.observacaoDesempate}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </td>

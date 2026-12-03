@@ -47,6 +47,13 @@ export interface Resultado {
   valor: number;
   /** Só usado em "tempo_ou_reps": true = terminou (valor em segundos); false = não terminou (valor em reps). */
   terminou: boolean | null;
+  /**
+   * Desempate manual quando dois ou mais atletas lançam exatamente o mesmo valor nesta
+   * pontuação (o app não calcula os critérios finos do regulamento). Menor vence, vazio = pior.
+   */
+  ordemDesempate?: number | null;
+  /** Texto livre explicando o critério usado, mostrado no placar público junto a essa pontuação. */
+  observacaoDesempate?: string | null;
 }
 
 export interface EntradaPlacar {
@@ -63,6 +70,8 @@ export interface ItemCelula {
   valorTexto: string | null;
   colocacao: number | null;
   pontos: number;
+  /** Critério de desempate dessa pontuação, quando preenchido, para exibir no placar público. */
+  observacaoDesempate: string | null;
 }
 
 export interface CelulaProva {

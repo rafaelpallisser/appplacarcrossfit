@@ -28,6 +28,8 @@ interface ResultadoRow {
   atleta_id: string;
   valor: number | string;
   terminou: boolean | null;
+  ordem_desempate: number | null;
+  observacao_desempate: string | null;
 }
 
 const TAMANHO_PAGINA = 1000;
@@ -74,7 +76,11 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
       db.from("atletas").select("id,nome,divisao,ordem_desempate_manual").order("id").range(a, b),
     ),
     lerTudo<ResultadoRow>((a, b) =>
-      db.from("resultados").select("pontuacao_id,atleta_id,valor,terminou").order("id").range(a, b),
+      db
+        .from("resultados")
+        .select("pontuacao_id,atleta_id,valor,terminou,ordem_desempate,observacao_desempate")
+        .order("id")
+        .range(a, b),
     ),
   ]);
 
@@ -114,6 +120,8 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
       atletaId: r.atleta_id,
       valor: Number(r.valor),
       terminou: r.terminou,
+      ordemDesempate: r.ordem_desempate,
+      observacaoDesempate: r.observacao_desempate,
     })),
   };
 }

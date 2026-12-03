@@ -59,6 +59,8 @@ export default function Lancar() {
   const [estados, setEstados] = useState<Record<string, Estado>>({});
   const [overrides, setOverrides] = useState<Record<string, Resultado | null>>({});
   const [terminouOverrides, setTerminouOverrides] = useState<Record<string, boolean>>({});
+  const [desempateRascunho, setDesempateRascunho] = useState<Record<string, { ordem: string; obs: string }>>({});
+  const [estadosDesempate, setEstadosDesempate] = useState<Record<string, Estado>>({});
   const [atualizando, setAtualizando] = useState(false);
 
   const divisoes = useMemo(
@@ -108,6 +110,78 @@ export default function Lancar() {
       else delete novo[k];
       return novo;
     });
+
+  const marcarDesempate = (k: string, e: Estado | null) =>
+    setEstadosDesempate((s) => {
+      const novo = { ...s };
+      if (e) novo[k] = e;
+      else delete novo[k];
+      return novo;
+    });
+
+  /** Atletas da categoria/prova atual que lançaram exatamente o mesmo valor numa pontuação. */
+  const empatadosPorPontuacao = useMemo(() => {
+    const mapa = new Map<string, Set<string>>();
+    if (!prova) return mapa;
+    for (const p of prova.pontuacoes) {
+      const porChave = new Map<string, string[]>();
+      for (const a of atletas) {
+        const r = resultadoAtual(p.id, a.id);
+        if (!r) continue;
+        const chaveValor = `${r.valor}|${r.terminou ?? ""}`;
+        const lista = porChave.get(chaveValor) ?? [];
+        lista.push(a.id);
+        porChave.set(chaveValor, lista);
+      }
+      const idsEmpatados = new Set<string>();
+      for (const lista of porChave.values()) {
+        if (lista.length >= 2) for (const id of lista) idsEmpatados.add(id);
+      }
+      if (idsEmpatados.size > 0) mapa.set(p.id, idsEmpatados);
+    }
+    return mapa;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prova, atletas, dados.resultados, overrides]);
+
+  function valorDesempate(p: Pontuacao, atletaId: string): { ordem: string; obs: string } {
+    const k = chave(p.id, atletaId);
+    if (k in desempateRascunho) return desempateRascunho[k];
+    const r = resultadoAtual(p.id, atletaId);
+    return { ordem: r?.ordemDesempate != null ? String(r.ordemDesempate) : "", obs: r?.observacaoDesempate ?? "" };
+  }
+
+  async function gravarDesempate(p: Pontuacao, atletaId: string, draft: { ordem: string; obs: string }) {
+    const k = chave(p.id, atletaId);
+    const atual = resultadoAtual(p.id, atletaId);
+    if (!atual) return;
+    const ordemTexto = draft.ordem.trim();
+    if (ordemTexto !== "" && !/^\d+$/.test(ordemTexto)) {
+      marcarDesempate(k, { tipo: "erro", msg: "Use um número" });
+      return;
+    }
+    const ordem = ordemTexto === "" ? null : Number(ordemTexto);
+    const obs = draft.obs.trim() === "" ? null : draft.obs.trim();
+    if ((atual.ordemDesempate ?? null) === ordem && (atual.observacaoDesempate ?? null) === obs) return;
+
+    marcarDesempate(k, { tipo: "salvando" });
+    try {
+      const { error } = await supabase()
+        .from("resultados")
+        .update({ ordem_desempate: ordem, observacao_desempate: obs })
+        .eq("pontuacao_id", p.id)
+        .eq("atleta_id", atletaId);
+      if (error) throw error;
+      setOverrides((o) => ({ ...o, [k]: { ...atual, ordemDesempate: ordem, observacaoDesempate: obs } }));
+      setDesempateRascunho((s) => {
+        const n = { ...s };
+        delete n[k];
+        return n;
+      });
+      marcarDesempate(k, { tipo: "salvo" });
+    } catch (e) {
+      marcarDesempate(k, { tipo: "erro", msg: `Não salvou: ${(e as { message?: string }).message ?? "erro"}` });
+    }
+  }
 
   async function gravar(p: Pontuacao, atletaId: string, textoBruto: string) {
     // Tempo abaixo de 1 minuto digitado só com 1-2 dígitos (sem ":" ainda, pois a máscara
@@ -176,6 +250,7 @@ export default function Lancar() {
       await recarregar();
       setOverrides({});
       setTerminouOverrides({});
+      setDesempateRascunho({});
     } finally {
       setAtualizando(false);
     }
@@ -253,6 +328,9 @@ export default function Lancar() {
                     const valor = k in rascunho ? rascunho[k] : r ? valorParaCampo(p, r) : "";
                     const est = estados[k];
                     const modoTempo = ehModoTempo(p, a.id);
+                    const empatado = empatadosPorPontuacao.get(p.id)?.has(a.id) ?? false;
+                    const draftDesempate = valorDesempate(p, a.id);
+                    const estDesempate = estadosDesempate[k];
                     return (
                       <td key={p.id}>
                         <div className="cel-lanca">
@@ -299,6 +377,48 @@ export default function Lancar() {
                             {est?.tipo === "salvo" && "Salvo"}
                             {est?.tipo === "erro" && est.msg}
                           </span>
+                          {empatado && (
+                            <div className="linha" style={{ flexDirection: "column", gap: 4, marginTop: 2 }}>
+                              <span className="chip" style={{ borderColor: "var(--erro)", color: "var(--erro)" }}>
+                                Empate nesta pontuação
+                              </span>
+                              <div className="linha" style={{ flexWrap: "nowrap", gap: 4 }}>
+                                <input
+                                  aria-label={`Ordem de desempate, ${a.nome}, ${p.nome}`}
+                                  type="number"
+                                  min={1}
+                                  style={{ width: 54 }}
+                                  placeholder="Ordem"
+                                  value={draftDesempate.ordem}
+                                  onChange={(e) => {
+                                    setDesempateRascunho((s) => ({ ...s, [k]: { ...draftDesempate, ordem: e.target.value } }));
+                                    if (estDesempate) marcarDesempate(k, null);
+                                  }}
+                                  onBlur={(e) =>
+                                    gravarDesempate(p, a.id, { ...draftDesempate, ordem: e.target.value })
+                                  }
+                                />
+                                <input
+                                  aria-label={`Critério de desempate, ${a.nome}, ${p.nome}`}
+                                  placeholder="Critério (ex.: mais burpees)"
+                                  style={{ minWidth: 150 }}
+                                  value={draftDesempate.obs}
+                                  onChange={(e) => {
+                                    setDesempateRascunho((s) => ({ ...s, [k]: { ...draftDesempate, obs: e.target.value } }));
+                                    if (estDesempate) marcarDesempate(k, null);
+                                  }}
+                                  onBlur={(e) =>
+                                    gravarDesempate(p, a.id, { ...draftDesempate, obs: e.target.value })
+                                  }
+                                />
+                              </div>
+                              <span className={`estado ${estDesempate?.tipo ?? ""}`} aria-live="polite">
+                                {estDesempate?.tipo === "salvando" && "Salvando…"}
+                                {estDesempate?.tipo === "salvo" && "Salvo"}
+                                {estDesempate?.tipo === "erro" && estDesempate.msg}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </td>
                     );
@@ -339,6 +459,11 @@ export default function Lancar() {
               <p key={i} className="mudo pequeno" style={{ margin: 0 }}>{nota}</p>
             ))}
           <p className="mudo pequeno" style={{ margin: 0 }}>Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.</p>
+          <p className="mudo pequeno" style={{ margin: 0 }}>
+            Quando dois ou mais atletas lançarem exatamente o mesmo valor numa pontuação, aparecem campos extras
+            para você definir a ordem entre eles (número, menor vem primeiro) e o critério usado — isso é mostrado
+            no placar público junto ao resultado.
+          </p>
         </section>
       )}
     </>

@@ -15,7 +15,8 @@ Placar ao vivo para campeonatos: provas com uma ou mais pontuações, lançament
 - O painel **"Sistema de pontuação"** em `/admin` escolhe, por campeonato, entre dois modos:
   - **Tabela B (padrão):** 1º = 100, 2º = 95, 3º = 90... de 5 em 5 (mínimo 0). Maior total lidera. Desempate: mais 1º lugares nas provas, depois mais 2º lugares, e assim por diante.
   - **Soma das colocações:** 1º = 1 ponto, 2º = 2 pontos... Menor total lidera. Desempate conta 1º/2º/3º lugares entre as pontuações individuais, com critérios extras do regulamento quando o cadastro tem 3 provas de 2 pontuações cada.
-- Em qualquer modo, se dois ou mais atletas continuarem empatados depois de todos os critérios automáticos, o placar marca a posição com `*` e o organizador pode resolver preenchendo "Desempate" em `/admin/atletas`.
+- Se dois ou mais atletas lançarem exatamente o mesmo valor numa pontuação, `/admin/lancar` mostra automaticamente um campo de ordem e um campo de critério só para eles — isso tira a divisão de colocação naquela pontuação e o critério escolhido aparece no placar público.
+- Em qualquer modo, se dois ou mais atletas continuarem empatados depois de todos os critérios automáticos (raro, já que as colocações de prova deixam de dividir), o placar marca a posição com `*` e o organizador pode resolver preenchendo "Desempate" em `/admin/atletas`.
 
 ### Como digitar os resultados
 

@@ -15,11 +15,18 @@ const pont = (id: string, provaId: string, over: Partial<Pontuacao> = {}): Pontu
 });
 const prova = (id: string, ordem: number, pontuacoes: Pontuacao[]): Prova => ({ id, nome: id, ordem, pontuacoes });
 const atl = (id: string, divisao = "Rx M"): Atleta => ({ id, nome: id, divisao });
-const res = (pontuacaoId: string, atletaId: string, valor: number, terminou: boolean | null = null): Resultado => ({
+const res = (
+  pontuacaoId: string,
+  atletaId: string,
+  valor: number,
+  terminou: boolean | null = null,
+  over: Partial<Pick<Resultado, "ordemDesempate" | "observacaoDesempate">> = {},
+): Resultado => ({
   pontuacaoId,
   atletaId,
   valor,
   terminou,
+  ...over,
 });
 
 describe("pontosPorColocacao (tabela B)", () => {
@@ -73,6 +80,41 @@ describe("calcularPlacar", () => {
     expect(m.a.posicao).toBe(1);
     expect(m.b.posicao).toBe(1);
     expect(m.c.posicao).toBe(3);
+  });
+
+  it("ordemDesempate resolve o empate no valor de uma pontuação (menor vence) e tira a divisão de colocação", () => {
+    const p = prova("p1", 1, [pont("r", "p1")]);
+    const atletas = [atl("a"), atl("b"), atl("c")];
+    const [div] = calcularPlacar({
+      provas: [p],
+      atletas,
+      resultados: [
+        res("r", "a", 50, null, { ordemDesempate: 2, observacaoDesempate: "menos burpees no último round" }),
+        res("r", "b", 50, null, { ordemDesempate: 1 }),
+        res("r", "c", 40),
+      ],
+    }).divisoes;
+    const m = Object.fromEntries(div.linhas.map((l) => [l.nome, l]));
+    expect(m.b.provas.p1.colocacao).toBe(1);
+    expect(m.a.provas.p1.colocacao).toBe(2);
+    expect(m.c.provas.p1.colocacao).toBe(3);
+    expect(m.b.posicao).toBe(1);
+    expect(m.a.posicao).toBe(2);
+    expect(m.a.provas.p1.itens[0].observacaoDesempate).toBe("menos burpees no último round");
+    expect(m.b.provas.p1.itens[0].observacaoDesempate).toBeNull();
+  });
+
+  it("ordemDesempate vazio continua empatando (precisa preencher para quem deve vir na frente)", () => {
+    const p = prova("p1", 1, [pont("r", "p1")]);
+    const atletas = [atl("a"), atl("b")];
+    const [div] = calcularPlacar({
+      provas: [p],
+      atletas,
+      resultados: [res("r", "a", 50), res("r", "b", 50)],
+    }).divisoes;
+    const m = Object.fromEntries(div.linhas.map((l) => [l.nome, l]));
+    expect(m.a.provas.p1.colocacao).toBe(1);
+    expect(m.b.provas.p1.colocacao).toBe(1);
   });
 
   it("tempo ou reps: quem terminou vence quem não terminou; entre os que não terminaram, mais reps", () => {

@@ -24,13 +24,18 @@ export function pontosPorColocacaoRegulamento(colocacao: number): number {
 
 /** Negativo se a vem antes de b (melhor), positivo se depois, 0 se empate. */
 export function compararResultados(p: Pontuacao, a: Resultado, b: Resultado): number {
+  let bruto: number;
   if (p.tipo === "tempo_ou_reps") {
     const ta = a.terminou === true;
     const tb = b.terminou === true;
     if (ta !== tb) return ta ? -1 : 1; // quem terminou vem antes de quem não terminou
-    return ta ? a.valor - b.valor : b.valor - a.valor; // tempo menor / reps maior
+    bruto = ta ? a.valor - b.valor : b.valor - a.valor; // tempo menor / reps maior
+  } else {
+    bruto = p.melhor === "menor" ? a.valor - b.valor : b.valor - a.valor;
   }
-  return p.melhor === "menor" ? a.valor - b.valor : b.valor - a.valor;
+  // Mesmo valor lançado: o app não calcula os critérios finos do regulamento para essa
+  // pontuação, então usa o desempate manual que o organizador preencheu no lançamento.
+  return bruto !== 0 ? bruto : compararOpcional(a.ordemDesempate, b.ordemDesempate);
 }
 
 /** Ranking de competição padrão (1, 1, 3). Devolve colocação por id. */
@@ -158,6 +163,7 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
           valorTexto: r ? formatarValor(p, r) : null,
           colocacao,
           pontos,
+          observacaoDesempate: r?.observacaoDesempate ?? null,
         });
       }
     }
