@@ -13,7 +13,14 @@ const pont = (id: string, provaId: string, over: Partial<Pontuacao> = {}): Pontu
   repsPorRound: null,
   ...over,
 });
-const prova = (id: string, ordem: number, pontuacoes: Pontuacao[]): Prova => ({ id, nome: id, ordem, pontuacoes });
+const prova = (id: string, ordem: number, pontuacoes: Pontuacao[], over: Partial<Prova> = {}): Prova => ({
+  id,
+  nome: id,
+  ordem,
+  mostrarNoPlacar: true,
+  pontuacoes,
+  ...over,
+});
 const atl = (id: string, divisao = "Rx M"): Atleta => ({ id, nome: id, divisao });
 const res = (
   pontuacaoId: string,
@@ -159,6 +166,18 @@ describe("calcularPlacar", () => {
     const p1 = prova("p1", 1, [pont("a1", "p1")]);
     const p2 = prova("p2", 2, [pont("a2", "p2")]);
     const [div] = calcularPlacar({ provas: [p1, p2], atletas: [atl("x")], resultados: [res("a1", "x", 10)] }).divisoes;
+    expect(div.provas.map((p) => p.id)).toEqual(["p1"]);
+    expect(div.linhas[0].total).toBe(100);
+  });
+
+  it("prova com mostrarNoPlacar=false fica fora do placar mesmo já tendo lançamentos", () => {
+    const p1 = prova("p1", 1, [pont("a1", "p1")]);
+    const p2 = prova("p2", 2, [pont("a2", "p2")], { mostrarNoPlacar: false });
+    const [div] = calcularPlacar({
+      provas: [p1, p2],
+      atletas: [atl("x")],
+      resultados: [res("a1", "x", 10), res("a2", "x", 20)],
+    }).divisoes;
     expect(div.provas.map((p) => p.id)).toEqual(["p1"]);
     expect(div.linhas[0].total).toBe(100);
   });

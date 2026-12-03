@@ -15,6 +15,7 @@ Placar ao vivo para campeonatos: provas com uma ou mais pontuações, lançament
 - O painel **"Sistema de pontuação"** em `/admin` escolhe, por campeonato, entre dois modos:
   - **Tabela B (padrão):** 1º = 100, 2º = 95, 3º = 90... de 5 em 5 (mínimo 0). Maior total lidera. Desempate: mais 1º lugares nas provas, depois mais 2º lugares, e assim por diante.
   - **Soma das colocações:** 1º = 1 ponto, 2º = 2 pontos... Menor total lidera. Desempate conta 1º/2º/3º lugares entre as pontuações individuais, com critérios extras do regulamento quando o cadastro tem 3 provas de 2 pontuações cada. Nesse modo, o placar mostra cada pontuação em sua própria coluna (rotulada "1A"/"1B"/"2A"/"2B"/"3A"/"3B"...), não uma coluna combinada por prova.
+- Em `/admin/lancar`, cada prova tem um botão **"Visível/Oculta no placar público"**. Provas novas começam ocultas: o organizador lança os resultados tranquilo e só habilita a exibição quando terminar — assim o público nunca vê pontuações incompletas. Provas já existentes continuam visíveis como sempre.
 - Se dois ou mais atletas lançarem exatamente o mesmo valor numa pontuação, `/admin/lancar` mostra automaticamente um campo de ordem e um campo de critério só para eles — isso tira a divisão de colocação naquela pontuação e o critério escolhido aparece no placar público.
 - Em qualquer modo, se dois ou mais atletas continuarem empatados depois de todos os critérios automáticos (raro, já que as colocações de prova deixam de dividir), o placar marca a posição com `*` e o organizador pode resolver preenchendo "Desempate" em `/admin/atletas`.
 
@@ -40,7 +41,7 @@ Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.
 
 1. Crie uma conta em supabase.com e um projeto novo. Escolha a região **South America (São Paulo)**.
 2. No menu **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql`, depois `supabase/pontuacao-regulamento.sql`, `supabase/desempate-pontuacao.sql` e `supabase/logo.sql`, clicando em **Run** a cada um.
+3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql`, depois `supabase/pontuacao-regulamento.sql`, `supabase/desempate-pontuacao.sql`, `supabase/logo.sql` e `supabase/visibilidade-prova.sql`, clicando em **Run** a cada um.
 4. Em **Project Settings > API**, copie a **Project URL** e a chave **anon** (ou **publishable**). Nunca use a `service_role`.
 5. (Opcional) Em **Authentication > Providers > Email**, desligue **Confirm email** se quiser que os organizadores entrem sem confirmar o e-mail.
 
@@ -114,6 +115,7 @@ supabase/baterias.sql        tabelas da agenda de baterias (baterias, bateria_ra
 supabase/pontuacao-regulamento.sql  sistema de pontuação configurável por campeonato
 supabase/desempate-pontuacao.sql    desempate manual por pontuação lançada
 supabase/logo.sql            bucket de Storage para a logo da box + coluna em campeonato
+supabase/visibilidade-prova.sql  coluna mostrar_no_placar em provas (ocultar/exibir resultados no placar público)
 src/components/CartaoResultado.tsx  imagem de resultado gerada no navegador (canvas) em /meu-horario
 src/lib/ranking/             cálculo do placar, leitura e formatação de resultados (com testes)
 src/lib/agenda/              lógica da agenda de baterias: CSV, tempos, consulta, Prova 3 (com testes)

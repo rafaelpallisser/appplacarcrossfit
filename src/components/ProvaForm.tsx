@@ -104,7 +104,7 @@ export default function ProvaForm({ campeonatoId, prova, proximaOrdem, aoSalvar,
       } else {
         const { data, error } = await db
           .from("provas")
-          .insert({ campeonato_id: campeonatoId, nome: nome.trim(), ordem: proximaOrdem })
+          .insert({ campeonato_id: campeonatoId, nome: nome.trim(), ordem: proximaOrdem, mostrar_no_placar: false })
           .select("id")
           .single();
         if (error) throw error;
@@ -149,6 +149,12 @@ export default function ProvaForm({ campeonatoId, prova, proximaOrdem, aoSalvar,
         <label htmlFor="prova-nome">Nome da prova</label>
         <input id="prova-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} placeholder="Ex.: Prova 1 - EMOM Wall Ball" autoFocus />
       </div>
+      {!prova && (
+        <p className="mudo pequeno" style={{ margin: 0 }}>
+          Esta prova começa oculta do placar público. Depois de lançar os resultados, habilite a exibição na tela
+          &quot;Lançar&quot;.
+        </p>
+      )}
 
       <span className="rotulo">Pontuações da prova</span>
       {dados.sistemaPontuacao === "soma_colocacoes" && (

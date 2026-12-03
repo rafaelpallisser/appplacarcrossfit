@@ -30,6 +30,8 @@ export interface Prova {
   id: string;
   nome: string;
   ordem: number;
+  /** Quando false, a prova não aparece no placar público mesmo que já tenha resultados lançados. */
+  mostrarNoPlacar: boolean;
   pontuacoes: Pontuacao[];
 }
 

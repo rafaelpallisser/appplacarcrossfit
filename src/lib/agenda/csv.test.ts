@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarTexto, parseCsvBaterias } from "./csv";
 import type { Atleta, Prova } from "@/lib/ranking";
 
-const prova = (id: string, ordem: number): Prova => ({ id, nome: `Prova ${ordem}`, ordem, pontuacoes: [] });
+const prova = (id: string, ordem: number): Prova => ({ id, nome: `Prova ${ordem}`, ordem, mostrarNoPlacar: true, pontuacoes: [] });
 const atleta = (id: string, nome: string, divisao: string): Atleta => ({ id, nome, divisao });
 
 describe("normalizarTexto", () => {

@@ -124,6 +124,8 @@ export default function Provas() {
                 </div>
                 <p className="mudo pequeno" style={{ margin: "6px 0 0" }}>
                   {n === 0 ? "Sem resultados lançados." : `${n} resultado${n === 1 ? "" : "s"} lançado${n === 1 ? "" : "s"}.`}
+                  {" "}
+                  {p.mostrarNoPlacar ? "Visível no placar público." : "Oculta do placar público (ajuste em “Lançar”)."}
                 </p>
               </div>
             </div>

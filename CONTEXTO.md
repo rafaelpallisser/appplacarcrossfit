@@ -26,6 +26,7 @@ Dono do projeto: Rafael. Idioma da interface e da conversa: português do Brasil
 - **Visual:** preto, amarelo (#f6c90e) e branco, títulos em Barlow Condensed itálico caixa alta, inspirado nas artes do campeonato. Só tema escuro.
 - **Marca/nome do campeonato:** vem da tabela `campeonato` (editável em `/admin`).
 - **Logo da box (`campeonato.logo_url`):** upload em `/admin` ("Logo da box", bucket público `logos` no Storage, política reaproveitando `eh_organizador()`). Aparece no topo do admin e do placar público (`.logo-box` em `globals.css`) e, se presente, no cartão de resultado gerado em `/meu-horario`. Opcional: sem logo enviada, tudo funciona igual, só sem a imagem.
+- **Visibilidade da prova no placar (`provas.mostrar_no_placar`, migração `supabase/visibilidade-prova.sql`):** cada prova tem um sinalizador que decide se ela entra no cálculo do placar público (`calcularDivisao` em `calcular.ts` filtra `provasAtivas` por `mostrarNoPlacar`, além de já exigir ao menos um resultado lançado). O botão fica em `/admin/lancar`, junto da prova selecionada — o organizador alterna "Visível"/"Oculta" a qualquer momento. Provas novas (criadas em `ProvaForm.tsx`) nascem com `mostrar_no_placar = false`: o organizador lança os resultados com calma e só habilita quando terminar, evitando que o público veja pontuações pela metade. Provas já existentes (de antes dessa migração) continuam visíveis — o `default true` da coluna no banco preserva o comportamento de campeonatos já em andamento. A numeração posicional ("1A"/"2B", usada no modo `soma_colocacoes`) continua calculada a partir de TODAS as provas, visíveis ou não, para não embaralhar o desempate cruzado quando uma prova intermediária estiver oculta.
 - **Cartão de resultado (`/meu-horario`, componente `src/components/CartaoResultado.tsx`):** o atleta gera e baixa uma imagem PNG (gerada no navegador via `<canvas>`) com o nome do campeonato, sua colocação final, categoria e a logo da box (se houver), para postar nas redes sociais. Se a logo não puder ser desenhada no canvas (bloqueio de CORS), a imagem é gerada de novo sem ela em vez de falhar — nunca trava o fluxo principal.
 
 ## Onde está cada coisa
@@ -36,6 +37,7 @@ supabase/baterias.sql        tabelas baterias e bateria_raias; colunas data_even
 supabase/pontuacao-regulamento.sql  coluna sistema_pontuacao em campeonato; ordem_desempate_manual em atletas
 supabase/desempate-pontuacao.sql    colunas ordem_desempate e observacao_desempate em resultados
 supabase/logo.sql             bucket "logos" (Storage) + coluna logo_url em campeonato
+supabase/visibilidade-prova.sql  coluna mostrar_no_placar em provas
 src/components/CartaoResultado.tsx  gera e baixa a imagem de resultado (canvas) em /meu-horario
 src/lib/ranking/             calcular.ts (placar), parse.ts (lançamento), format.ts (exibição), testes
 src/lib/lerLista.ts          leitura da lista "Nome; Divisão" (+ teste)

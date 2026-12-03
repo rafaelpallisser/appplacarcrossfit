@@ -85,8 +85,9 @@ function calcularDivisao(nome: string, atletas: Atleta[], entrada: EntradaPlacar
 
   const provasOrdenadas = [...entrada.provas].sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR"));
   const numeroPorProva = new Map(provasOrdenadas.map((p, i) => [p.id, i + 1]));
-  const provasAtivas = provasOrdenadas.filter((prova) =>
-    prova.pontuacoes.some((p) => resultadosDaDivisao.some((r) => r.pontuacaoId === p.id)),
+  const provasAtivas = provasOrdenadas.filter(
+    (prova) =>
+      prova.mostrarNoPlacar && prova.pontuacoes.some((p) => resultadosDaDivisao.some((r) => r.pontuacaoId === p.id)),
   );
 
   // Pares de pontuações que se desempatam uma pela outra, e o par usado nos critérios

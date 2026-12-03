@@ -16,6 +16,7 @@ interface ProvaRow {
   id: string;
   nome: string;
   ordem: number;
+  mostrar_no_placar: boolean;
 }
 interface AtletaRow {
   id: string;
@@ -69,7 +70,7 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
   if (erroCamp) throw new Error(erroCamp.message);
 
   const [provasRows, pontRows, atletasRows, resRows] = await Promise.all([
-    lerTudo<ProvaRow>((a, b) => db.from("provas").select("id,nome,ordem").order("id").range(a, b)),
+    lerTudo<ProvaRow>((a, b) => db.from("provas").select("id,nome,ordem,mostrar_no_placar").order("id").range(a, b)),
     lerTudo<PontuacaoRow>((a, b) =>
       db.from("pontuacoes").select("id,prova_id,nome,tipo,melhor,peso,reps_por_round,ordem").order("id").range(a, b),
     ),
@@ -101,6 +102,7 @@ export async function carregarCampeonato(db: SupabaseClient): Promise<DadosCampe
       id: p.id,
       nome: p.nome,
       ordem: p.ordem,
+      mostrarNoPlacar: p.mostrar_no_placar,
       pontuacoes: pontuacoes.filter((x) => x.provaId === p.id).sort((a, b) => a.ordem - b.ordem),
     }))
     .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR"));

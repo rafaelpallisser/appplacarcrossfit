@@ -62,6 +62,7 @@ export default function Lancar() {
   const [desempateRascunho, setDesempateRascunho] = useState<Record<string, { ordem: string; obs: string }>>({});
   const [estadosDesempate, setEstadosDesempate] = useState<Record<string, Estado>>({});
   const [atualizando, setAtualizando] = useState(false);
+  const [salvandoVisibilidade, setSalvandoVisibilidade] = useState(false);
 
   const divisoes = useMemo(
     () => [...new Set(dados.atletas.map((a) => a.divisao.trim() || "Sem categoria"))].sort((a, b) => a.localeCompare(b, "pt-BR")),
@@ -244,6 +245,21 @@ export default function Lancar() {
     }
   }
 
+  async function alternarVisibilidade() {
+    if (!prova) return;
+    setSalvandoVisibilidade(true);
+    try {
+      const { error } = await supabase()
+        .from("provas")
+        .update({ mostrar_no_placar: !prova.mostrarNoPlacar })
+        .eq("id", prova.id);
+      if (error) throw error;
+      await recarregar();
+    } finally {
+      setSalvandoVisibilidade(false);
+    }
+  }
+
   async function atualizar() {
     setAtualizando(true);
     try {
@@ -301,10 +317,30 @@ export default function Lancar() {
               {divisoes.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
+          {prova && (
+            <div className="campo">
+              <label>Visibilidade no placar</label>
+              <button
+                type="button"
+                className={`btn mini ${prova.mostrarNoPlacar ? "" : "sec"}`}
+                aria-pressed={prova.mostrarNoPlacar}
+                onClick={alternarVisibilidade}
+                disabled={salvandoVisibilidade}
+              >
+                {salvandoVisibilidade ? "Salvando…" : prova.mostrarNoPlacar ? "Visível no placar público" : "Oculta do placar público"}
+              </button>
+            </div>
+          )}
         </div>
         <p className="mudo pequeno" style={{ margin: 0 }}>
           O resultado é salvo ao sair do campo ou ao apertar Enter (que pula para o próximo atleta). Apagar o campo remove o resultado.
         </p>
+        {prova && !prova.mostrarNoPlacar && (
+          <p className="mudo pequeno" style={{ margin: 0 }}>
+            Os resultados de &quot;{prova.nome}&quot; ainda não aparecem no placar público. Clique em &quot;Oculta do
+            placar público&quot; acima para publicá-los quando terminar de lançar.
+          </p>
+        )}
       </div>
 
       {prova && (
