@@ -40,6 +40,7 @@ function TabelaDivisao({
         provaId: p.id,
         pontuacaoId: pt.id,
         rotulo: rotuloPontuacao(p.numero, i),
+        nomePontuacao: pt.nome,
         titulo: `${p.nome} · ${pt.nome}`,
       })),
     );
@@ -52,7 +53,15 @@ function TabelaDivisao({
               <th className="col-atleta" scope="col">Atleta</th>
               <th className="col-total" scope="col">Pontos</th>
               {colunas.map((c) => (
-                <th key={c.pontuacaoId} scope="col" title={c.titulo}>{c.rotulo}</th>
+                <th key={c.pontuacaoId} scope="col" title={c.titulo}>
+                  <div>{c.rotulo}</div>
+                  <div
+                    className="mudo"
+                    style={{ fontSize: "0.72rem", fontWeight: 600, fontStyle: "normal", textTransform: "none", letterSpacing: "normal" }}
+                  >
+                    {c.nomePontuacao}
+                  </div>
+                </th>
               ))}
             </tr>
           </thead>
