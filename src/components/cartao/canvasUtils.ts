@@ -96,7 +96,7 @@ export function desenharFita(ctx: CanvasRenderingContext2D, texto: string, topo:
   const w = 460;
   const h = 86;
 
-  let tamanhoFonte = 52;
+  let tamanhoFonte = 58;
   do {
     ctx.font = `italic 800 ${tamanhoFonte}px "Barlow Condensed"`;
     if (ctx.measureText(texto).width <= w - 80 || tamanhoFonte <= 24) break;
@@ -133,14 +133,14 @@ export function desenharFita(ctx: CanvasRenderingContext2D, texto: string, topo:
 
 /** Texto com uma régua de cada lado, quando ele cabe numa linha só. */
 export function desenharCampeonato(ctx: CanvasRenderingContext2D, texto: string, topo: number, cor: string = COR_AMARELO): number {
-  const altura = 64;
+  const altura = 70;
   const textoMaiusculo = texto.toUpperCase();
   ctx.textAlign = "center";
   ctx.fillStyle = cor;
-  ctx.font = 'italic 700 34px "Barlow Condensed"';
+  ctx.font = 'italic 700 40px "Barlow Condensed"';
   const larguraMax = LARGURA - 260;
   const larguraTexto = ctx.measureText(textoMaiusculo).width;
-  const cy = topo + 36;
+  const cy = topo + 40;
   if (larguraTexto <= larguraMax) {
     ctx.fillText(textoMaiusculo, LARGURA / 2, cy);
     const vao = 26;
@@ -157,7 +157,7 @@ export function desenharCampeonato(ctx: CanvasRenderingContext2D, texto: string,
       ctx.stroke();
     }
   } else {
-    desenharTextoCentralizado(ctx, textoMaiusculo, LARGURA / 2, topo + 30, larguraMax, 42);
+    desenharTextoCentralizado(ctx, textoMaiusculo, LARGURA / 2, topo + 34, larguraMax, 48);
   }
   return altura;
 }
@@ -224,11 +224,11 @@ export function desenharPainelAtleta(ctx: CanvasRenderingContext2D, nomeAtleta: 
     ctx.measureText(l).width > larguraMaxNome ? quebrarEmLargura(ctx, l, larguraMaxNome) : [l],
   );
   const altLinha = 80;
-  const yCentroNome = topo + 115;
+  const yCentroNome = topo + 140;
   const inicio = yCentroNome - ((linhas.length - 1) * altLinha) / 2;
   linhas.forEach((l, i) => ctx.fillText(l, LARGURA / 2, inicio + i * altLinha));
 
-  const yRegua = topo + 205;
+  const yRegua = topo + 235;
   ctx.strokeStyle = COR_LINHA;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -237,6 +237,6 @@ export function desenharPainelAtleta(ctx: CanvasRenderingContext2D, nomeAtleta: 
   ctx.stroke();
 
   ctx.fillStyle = COR_AMARELO;
-  ctx.font = 'italic 700 34px "Barlow Condensed"';
-  ctx.fillText(categoria.toUpperCase(), LARGURA / 2, topo + 255);
+  ctx.font = 'italic 700 40px "Barlow Condensed"';
+  ctx.fillText(categoria.toUpperCase(), LARGURA / 2, topo + 295);
 }

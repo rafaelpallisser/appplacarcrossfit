@@ -33,6 +33,12 @@ interface Props {
 
 const ALTURA_MINIMA = 1920;
 
+const LISTA_PADDING = 26;
+const LISTA_ALTURA_BANNER = 80;
+const LISTA_VAO_BANNER_TEXTO = 14;
+const LISTA_ALTURA_TEXTO = 46;
+const LISTA_VAO_ENTRADA = 28;
+
 /** Painel com um bloco por prova: faixa amarela (prova + horário) e, abaixo, bateria/raia em branco. */
 function desenharListaHorarios(ctx: CanvasRenderingContext2D, itens: ItemHorarioCartao[], topo: number, altura: number) {
   const x = 80;
@@ -44,56 +50,50 @@ function desenharListaHorarios(ctx: CanvasRenderingContext2D, itens: ItemHorario
   ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
   ctx.stroke();
 
-  const padding = 26;
-  const alturaBanner = 72;
-  const vaoBannerTexto = 12;
-  const alturaTexto = 40;
-  const vaoEntrada = 26;
-  let y = topo + padding;
+  let y = topo + LISTA_PADDING;
 
   itens.forEach((item, i) => {
     ctx.fillStyle = COR_AMARELO;
-    ctx.fillRect(x + padding, y, w - padding * 2, alturaBanner);
+    ctx.fillRect(x + LISTA_PADDING, y, w - LISTA_PADDING * 2, LISTA_ALTURA_BANNER);
     ctx.fillStyle = "#000000";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = 'italic 800 42px "Barlow Condensed"';
-    ctx.fillText(`${item.provaNome.toUpperCase()} — ${item.horario}`, LARGURA / 2, y + alturaBanner / 2 + 2);
-    y += alturaBanner + vaoBannerTexto;
+    ctx.font = 'italic 800 48px "Barlow Condensed"';
+    ctx.fillText(`${item.provaNome.toUpperCase()} — ${item.horario}`, LARGURA / 2, y + LISTA_ALTURA_BANNER / 2 + 2);
+    y += LISTA_ALTURA_BANNER + LISTA_VAO_BANNER_TEXTO;
 
     ctx.fillStyle = COR_TEXTO;
-    ctx.font = '700 34px "Barlow"';
+    ctx.font = '700 40px "Barlow"';
     const raiaTexto = item.raia !== null ? ` | RAIA ${item.raia}` : "";
-    ctx.fillText(`BATERIA #${item.bateriaNumero}${raiaTexto}`, LARGURA / 2, y + alturaTexto / 2);
-    y += alturaTexto;
+    ctx.fillText(`BATERIA #${item.bateriaNumero}${raiaTexto}`, LARGURA / 2, y + LISTA_ALTURA_TEXTO / 2);
+    y += LISTA_ALTURA_TEXTO;
 
     if (i < itens.length - 1) {
-      y += vaoEntrada / 2;
+      y += LISTA_VAO_ENTRADA / 2;
       ctx.strokeStyle = COR_AMARELO;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x + padding + 40, y);
-      ctx.lineTo(x + w - padding - 40, y);
+      ctx.moveTo(x + LISTA_PADDING + 40, y);
+      ctx.lineTo(x + w - LISTA_PADDING - 40, y);
       ctx.stroke();
-      y += vaoEntrada / 2;
+      y += LISTA_VAO_ENTRADA / 2;
     }
   });
 }
 
 function alturaDaLista(n: number): number {
-  const padding = 26;
-  const alturaBanner = 72;
-  const vaoBannerTexto = 12;
-  const alturaTexto = 40;
-  const vaoEntrada = 26;
-  return padding * 2 + n * (alturaBanner + vaoBannerTexto + alturaTexto) + Math.max(0, n - 1) * vaoEntrada;
+  return (
+    LISTA_PADDING * 2 +
+    n * (LISTA_ALTURA_BANNER + LISTA_VAO_BANNER_TEXTO + LISTA_ALTURA_TEXTO) +
+    Math.max(0, n - 1) * LISTA_VAO_ENTRADA
+  );
 }
 
 async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanvasElement> {
   const temLogo = comLogo && !!props.logoUrl;
   const alturaRibbon = 100;
   const alturaSubtitulo = 64;
-  const alturaPainel = 310;
+  const alturaPainel = 340;
   const alturaLista = alturaDaLista(props.horarios.length);
   const alturaLogo = temLogo ? 220 : 0;
   const vaoRibbon = 26;

@@ -70,7 +70,7 @@ async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanva
   const alturaCampeonato = 64;
   const alturaLogo = 220;
   const alturaBox = 380;
-  const alturaPainel = 310;
+  const alturaPainel = 340;
   const vaoRibbon = 26;
   const vaoCampeonato = 30;
   const vaoLogo = 34;
