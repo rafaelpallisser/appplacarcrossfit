@@ -218,13 +218,13 @@ export function desenharPainelAtleta(ctx: CanvasRenderingContext2D, nomeAtleta: 
 
   ctx.textAlign = "center";
   ctx.fillStyle = COR_TEXTO;
-  ctx.font = '700 64px "Barlow"';
+  ctx.font = '700 76px "Barlow"';
   const larguraMaxNome = w - 100;
   const linhas = linhasDoNome(nomeAtleta).flatMap((l) =>
     ctx.measureText(l).width > larguraMaxNome ? quebrarEmLargura(ctx, l, larguraMaxNome) : [l],
   );
-  const altLinha = 68;
-  const yCentroNome = topo + 110;
+  const altLinha = 80;
+  const yCentroNome = topo + 115;
   const inicio = yCentroNome - ((linhas.length - 1) * altLinha) / 2;
   linhas.forEach((l, i) => ctx.fillText(l, LARGURA / 2, inicio + i * altLinha));
 

@@ -93,7 +93,7 @@ async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanva
   const temLogo = comLogo && !!props.logoUrl;
   const alturaRibbon = 100;
   const alturaSubtitulo = 64;
-  const alturaPainel = 300;
+  const alturaPainel = 310;
   const alturaLista = alturaDaLista(props.horarios.length);
   const alturaLogo = temLogo ? 220 : 0;
   const vaoRibbon = 26;

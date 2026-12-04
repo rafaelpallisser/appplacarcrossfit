@@ -42,10 +42,6 @@ function desenharCaixaPosicao(ctx: CanvasRenderingContext2D, posicao: number, to
   ctx.fillStyle = COR_TEXTO;
   ctx.font = 'italic 800 230px "Barlow Condensed"';
   ctx.fillText(`${posicao}º`, LARGURA / 2, topo + altura / 2 + 78);
-
-  ctx.fillStyle = COR_AMARELO;
-  ctx.font = 'italic 700 30px "Barlow Condensed"';
-  ctx.fillText("LUGAR GERAL", LARGURA / 2, topo + altura - 34);
 }
 
 async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanvasElement> {
@@ -74,7 +70,7 @@ async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanva
   const alturaCampeonato = 64;
   const alturaLogo = 220;
   const alturaBox = 380;
-  const alturaPainel = 300;
+  const alturaPainel = 310;
   const vaoRibbon = 26;
   const vaoCampeonato = 30;
   const vaoLogo = 34;
