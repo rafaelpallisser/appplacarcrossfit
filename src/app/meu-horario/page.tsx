@@ -63,6 +63,11 @@ function horarioOuCru(bateria: Bateria, dataEvento: string | null, atrasoMin: nu
   return formatarHorario(inicio, bateria.inicio);
 }
 
+function aquecimentoOuCru(bateria: Bateria, dataEvento: string | null, atrasoMin: number): string {
+  const { aquecimento } = horarioReal(bateria, dataEvento, atrasoMin);
+  return formatarHorario(aquecimento, bateria.aquecimento);
+}
+
 function mensagemEstado(estado: EstadoAtleta): string {
   switch (estado.tipo) {
     case "aquecer":
@@ -300,6 +305,7 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
                     <tr>
                       <th>Prova</th>
                       <th>#</th>
+                      <th>Aquecimento</th>
                       <th>Horário</th>
                       <th>Raia</th>
                       <th>Status</th>
@@ -315,6 +321,7 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
                         <tr key={b.id}>
                           <td>{provaEfetiva.nome}</td>
                           <td>{b.numero}</td>
+                          <td>{aquecimentoOuCru(b, agenda.dataEvento, agenda.atrasoMin)}</td>
                           <td>{horarioOuCru(b, agenda.dataEvento, agenda.atrasoMin)}</td>
                           <td>{raia !== null ? raia : <span className="mudo">—</span>}</td>
                           <td>{rotuloStatus(b.status)}</td>
