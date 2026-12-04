@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { bateriasDoAtleta, estadoDoAtleta, formatarHorario, horarioReal, type Bateria, type DadosAgenda, type EstadoAtleta } from "@/lib/agenda";
+import { bateriasDoAtleta, estadoDoAtleta, formatarHorario, horarioReal, provaEfetivaDaRaia, type Bateria, type DadosAgenda, type EstadoAtleta } from "@/lib/agenda";
 import { deResposta, type RespostaAgenda } from "@/lib/agenda/wire";
 import type { Placar as PlacarTipo, SistemaPontuacao } from "@/lib/ranking";
 import CartaoResultado from "@/components/CartaoResultado";
@@ -254,7 +254,7 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
                   <span className="chip amarelo">{horarioOuCru(estado.bateria, agenda.dataEvento, agenda.atrasoMin)}</span>
                 </div>
                 <div className="mudo pequeno">
-                  {estado.bateria.provaNome} · Bateria #{estado.bateria.numero}
+                  {provaEfetivaDaRaia(estado.bateria, atletaId).nome} · Bateria #{estado.bateria.numero}
                   {raiaDoAtleta(estado.bateria, atletaId) !== null ? ` · Raia ${raiaDoAtleta(estado.bateria, atletaId)}` : ""}
                 </div>
               </div>
@@ -289,10 +289,11 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
                   <tbody>
                     {minhasBaterias.map((b) => {
                       const raia = raiaDoAtleta(b, atletaId);
-                      const celula = divisaoInfo.linha.provas[b.provaId];
+                      const provaEfetiva = provaEfetivaDaRaia(b, atletaId);
+                      const celula = divisaoInfo.linha.provas[provaEfetiva.id];
                       return (
                         <tr key={b.id}>
-                          <td>{b.provaNome}</td>
+                          <td>{provaEfetiva.nome}</td>
                           <td>{b.numero}</td>
                           <td>{horarioOuCru(b, agenda.dataEvento, agenda.atrasoMin)}</td>
                           <td>{raia !== null ? raia : <span className="mudo">—</span>}</td>

@@ -31,6 +31,7 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [estados, setEstados] = useState<Record<string, Estado>>({});
   const [raiaEstados, setRaiaEstados] = useState<Record<string, Estado>>({});
+  const [provaRaiaAberta, setProvaRaiaAberta] = useState<Record<string, boolean>>({});
   const [extraRaias, setExtraRaias] = useState<Record<string, number>>({});
   const [origemCopia, setOrigemCopia] = useState<Record<string, string>>({});
   const [confirmandoCopia, setConfirmandoCopia] = useState<string | null>(null);
@@ -121,6 +122,22 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
     } catch (e) {
       marcar("raia", chave, { tipo: "erro", msg: (e as { message?: string }).message ?? "erro" });
     }
+  }
+
+  async function definirProvaDaRaia(bateria: Bateria, raia: number, provaId: string) {
+    const chave = `${bateria.id}:${raia}:prova`;
+    marcar("raia", chave, { tipo: "salvando" });
+    const { error } = await supabase()
+      .from("bateria_raias")
+      .update({ prova_id: provaId || null })
+      .eq("bateria_id", bateria.id)
+      .eq("raia", raia);
+    if (error) {
+      marcar("raia", chave, { tipo: "erro", msg: error.message });
+      return;
+    }
+    marcar("raia", chave, null);
+    await aoMudar();
   }
 
   async function copiarRaias(divisao: string, destino: Bateria[], origemProvaId: string) {
@@ -321,6 +338,8 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                       const chaveRaia = `${b.id}:${raia}`;
                       const ocupante = b.raias.find((r) => r.raia === raia);
                       const estadoRaia = raiaEstados[chaveRaia];
+                      const estadoProva = raiaEstados[`${chaveRaia}:prova`];
+                      const temOverride = !!ocupante?.provaId;
                       return (
                         <div className="campo" key={raia} style={{ minWidth: 180 }}>
                           <label htmlFor={`raia-${b.id}-${raia}`}>Raia {raia}</label>
@@ -352,6 +371,41 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                             <span className="pequeno" style={{ color: "var(--erro)" }}>
                               {estadoRaia.msg}
                             </span>
+                          )}
+                          {ocupante && (temOverride || provaRaiaAberta[chaveRaia]) && (
+                            <>
+                              <label htmlFor={`raia-prova-${b.id}-${raia}`} className="pequeno mudo" style={{ marginTop: 4 }}>
+                                Prova desta raia
+                              </label>
+                              <select
+                                id={`raia-prova-${b.id}-${raia}`}
+                                value={ocupante.provaId ?? ""}
+                                disabled={estadoProva?.tipo === "salvando"}
+                                onChange={(e) => definirProvaDaRaia(b, raia, e.target.value)}
+                              >
+                                <option value="">{b.provaNome} (padrão da bateria)</option>
+                                {provas.filter((p) => p.id !== b.provaId).map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.nome}
+                                  </option>
+                                ))}
+                              </select>
+                              {estadoProva?.tipo === "erro" && (
+                                <span className="pequeno" style={{ color: "var(--erro)" }}>
+                                  {estadoProva.msg}
+                                </span>
+                              )}
+                            </>
+                          )}
+                          {ocupante && !temOverride && !provaRaiaAberta[chaveRaia] && (
+                            <button
+                              type="button"
+                              className="btn sec mini"
+                              style={{ alignSelf: "flex-start" }}
+                              onClick={() => setProvaRaiaAberta((m) => ({ ...m, [chaveRaia]: true }))}
+                            >
+                              Prova diferente aqui?
+                            </button>
                           )}
                         </div>
                       );

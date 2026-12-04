@@ -41,7 +41,7 @@ Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.
 
 1. Crie uma conta em supabase.com e um projeto novo. Escolha a região **South America (São Paulo)**.
 2. No menu **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql`, depois `supabase/pontuacao-regulamento.sql`, `supabase/desempate-pontuacao.sql`, `supabase/logo.sql` e `supabase/visibilidade-prova.sql`, clicando em **Run** a cada um.
+3. No mesmo **SQL Editor**, cole todo o conteúdo de `supabase/baterias.sql`, depois `supabase/pontuacao-regulamento.sql`, `supabase/desempate-pontuacao.sql`, `supabase/logo.sql`, `supabase/visibilidade-prova.sql` e `supabase/prova-raia.sql`, clicando em **Run** a cada um.
 4. Em **Project Settings > API**, copie a **Project URL** e a chave **anon** (ou **publishable**). Nunca use a `service_role`.
 5. (Opcional) Em **Authentication > Providers > Email**, desligue **Confirm email** se quiser que os organizadores entrem sem confirmar o e-mail.
 
@@ -116,6 +116,7 @@ supabase/pontuacao-regulamento.sql  sistema de pontuação configurável por cam
 supabase/desempate-pontuacao.sql    desempate manual por pontuação lançada
 supabase/logo.sql            bucket de Storage para a logo da box + coluna em campeonato
 supabase/visibilidade-prova.sql  coluna mostrar_no_placar em provas (ocultar/exibir resultados no placar público)
+supabase/prova-raia.sql      coluna prova_id em bateria_raias (atleta faz uma prova diferente da prova padrão da bateria)
 src/components/CartaoResultado.tsx  imagem de resultado gerada no navegador (canvas) em /meu-horario
 src/lib/ranking/             cálculo do placar, leitura e formatação de resultados (com testes)
 src/lib/agenda/              lógica da agenda de baterias: CSV, tempos, consulta, Prova 3 (com testes)

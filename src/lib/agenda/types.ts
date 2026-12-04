@@ -4,6 +4,9 @@ export interface RaiaOcupada {
   raia: number;
   atletaId: string;
   nome: string;
+  /** Quando preenchido, essa raia registra o atleta numa prova diferente da prova padrão da bateria (ver `Bateria.provaId`/`provaNome`). */
+  provaId: string | null;
+  provaNome: string | null;
 }
 
 export interface Bateria {

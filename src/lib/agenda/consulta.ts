@@ -14,6 +14,13 @@ export function bateriasDoAtleta(atletaId: string, baterias: Bateria[]): Bateria
     .sort((a, b) => a.numero - b.numero);
 }
 
+/** Prova que o atleta efetivamente faz nesta bateria: a da própria raia, quando ela tem override, senão a da bateria. */
+export function provaEfetivaDaRaia(bateria: Bateria, atletaId: string | null): { id: string; nome: string } {
+  const r = atletaId ? bateria.raias.find((x) => x.atletaId === atletaId) : undefined;
+  if (r?.provaId) return { id: r.provaId, nome: r.provaNome ?? "" };
+  return { id: bateria.provaId, nome: bateria.provaNome };
+}
+
 export type EstadoAtleta =
   | { tipo: "sem_bateria" }
   | { tipo: "concluida"; bateria: Bateria }

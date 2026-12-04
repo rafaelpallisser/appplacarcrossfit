@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { proximasBaterias, bateriasDoAtleta, estadoDoAtleta } from "./consulta";
+import { proximasBaterias, bateriasDoAtleta, estadoDoAtleta, provaEfetivaDaRaia } from "./consulta";
 import type { Bateria } from "./types";
 
 const b = (numero: number, status: Bateria["status"], raias: Bateria["raias"] = []): Bateria => ({
   id: `b${numero}`, campeonatoId: "c1", provaId: "p1", provaNome: "Prova 1",
   numero, divisao: "Amador", aquecimento: "08:00", inicio: "08:10", status, raias,
 });
-const raia = (atletaId: string): Bateria["raias"][number] => ({ raia: 1, atletaId, nome: atletaId });
+const raia = (atletaId: string, over: Partial<Bateria["raias"][number]> = {}): Bateria["raias"][number] => ({
+  raia: 1, atletaId, nome: atletaId, provaId: null, provaNome: null, ...over,
+});
 
 describe("proximasBaterias", () => {
   it("devolve só as agendadas, em ordem de numero, limitadas a n", () => {
@@ -59,5 +61,23 @@ describe("estadoDoAtleta", () => {
     const todas = [b(1, "agendada"), b(2, "agendada")];
     const r = estadoDoAtleta([todas[1]], todas, new Date(), null, 0);
     expect(r.tipo).toBe("aguardando");
+  });
+});
+
+describe("provaEfetivaDaRaia", () => {
+  it("usa a prova da bateria quando a raia não tem override", () => {
+    const bat = b(1, "agendada", [raia("ana")]);
+    expect(provaEfetivaDaRaia(bat, "ana")).toEqual({ id: "p1", nome: "Prova 1" });
+  });
+
+  it("usa a prova da própria raia quando ela tem override", () => {
+    const bat = b(1, "agendada", [raia("ana", { provaId: "p2", provaNome: "Prova 2" })]);
+    expect(provaEfetivaDaRaia(bat, "ana")).toEqual({ id: "p2", nome: "Prova 2" });
+  });
+
+  it("usa a prova da bateria quando o atleta não está em nenhuma raia dela", () => {
+    const bat = b(1, "agendada", [raia("ana")]);
+    expect(provaEfetivaDaRaia(bat, "bia")).toEqual({ id: "p1", nome: "Prova 1" });
+    expect(provaEfetivaDaRaia(bat, null)).toEqual({ id: "p1", nome: "Prova 1" });
   });
 });

@@ -11,7 +11,7 @@ function horarioDaBateria(bateria: Bateria, dataEvento: string | null, atrasoMin
   return formatarHorario(inicio, bateria.inicio);
 }
 
-function Raias({ raias }: { raias: RaiaOcupada[] }) {
+function Raias({ raias, provaIdPadrao }: { raias: RaiaOcupada[]; provaIdPadrao: string }) {
   if (raias.length === 0) return null;
   return (
     <div className="agenda-raias">
@@ -21,6 +21,7 @@ function Raias({ raias }: { raias: RaiaOcupada[] }) {
         .map((r) => (
           <span key={r.raia} className="chip">
             {r.raia}: {r.nome}
+            {r.provaId && r.provaId !== provaIdPadrao ? ` (${r.provaNome})` : ""}
           </span>
         ))}
     </div>
@@ -87,7 +88,7 @@ export default function AgendaAgora() {
         {agora ? (
           <div className="agenda-bateria">
             <CabecalhoBateria bateria={agora} />
-            <Raias raias={agora.raias} />
+            <Raias raias={agora.raias} provaIdPadrao={agora.provaId} />
           </div>
         ) : (
           <div className="mudo pequeno">Nenhuma bateria em andamento</div>
@@ -105,7 +106,7 @@ export default function AgendaAgora() {
               <div key={b.id} className="agenda-bateria">
                 <CabecalhoBateria bateria={b} />
                 <span className="chip">{horarioDaBateria(b, dataEvento, atrasoMin)}</span>
-                <Raias raias={b.raias} />
+                <Raias raias={b.raias} provaIdPadrao={b.provaId} />
               </div>
             ))}
           </div>

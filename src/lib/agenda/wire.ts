@@ -14,7 +14,7 @@ export interface RespostaAgenda {
     aquecimento: string;
     inicio: string;
     status: StatusBateria;
-    raias: Array<{ raia: number; atleta_id: string; nome: string }>;
+    raias: Array<{ raia: number; atleta_id: string; nome: string; prova_id: string | null; prova_nome: string | null }>;
   }>;
 }
 
@@ -32,7 +32,13 @@ export function paraResposta(agenda: DadosAgenda): RespostaAgenda {
       aquecimento: b.aquecimento,
       inicio: b.inicio,
       status: b.status,
-      raias: b.raias.map((r) => ({ raia: r.raia, atleta_id: r.atletaId, nome: r.nome })),
+      raias: b.raias.map((r) => ({
+        raia: r.raia,
+        atleta_id: r.atletaId,
+        nome: r.nome,
+        prova_id: r.provaId,
+        prova_nome: r.provaNome,
+      })),
     })),
   };
 }
@@ -51,7 +57,13 @@ export function deResposta(resp: RespostaAgenda): DadosAgenda {
       aquecimento: b.aquecimento,
       inicio: b.inicio,
       status: b.status,
-      raias: b.raias.map((r): RaiaOcupada => ({ raia: r.raia, atletaId: r.atleta_id, nome: r.nome })),
+      raias: b.raias.map((r): RaiaOcupada => ({
+        raia: r.raia,
+        atletaId: r.atleta_id,
+        nome: r.nome,
+        provaId: r.prova_id,
+        provaNome: r.prova_nome,
+      })),
     })),
   };
 }

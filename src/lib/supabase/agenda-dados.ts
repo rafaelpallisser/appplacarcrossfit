@@ -18,6 +18,7 @@ interface BateriaRaiaRow {
   bateria_id: string;
   raia: number;
   atleta_id: string;
+  prova_id: string | null;
 }
 interface CampeonatoRow {
   data_evento: string | null;
@@ -45,7 +46,7 @@ export async function carregarAgenda(db: SupabaseClient, campeonato: DadosCampeo
         .range(a, b),
     ),
     lerTudo<BateriaRaiaRow>((a, b) =>
-      db.from("bateria_raias").select("id,bateria_id,raia,atleta_id").order("id").range(a, b),
+      db.from("bateria_raias").select("id,bateria_id,raia,atleta_id,prova_id").order("id").range(a, b),
     ),
   ]);
 
@@ -68,6 +69,8 @@ export async function carregarAgenda(db: SupabaseClient, campeonato: DadosCampeo
         raia: r.raia,
         atletaId: r.atleta_id,
         nome: nomeAtleta.get(r.atleta_id) ?? "",
+        provaId: r.prova_id,
+        provaNome: r.prova_id ? nomeProva.get(r.prova_id) ?? null : null,
       }))
       .sort((x, y) => x.raia - y.raia),
   }));
