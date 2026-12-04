@@ -179,7 +179,33 @@ export async function desenharLogo(ctx: CanvasRenderingContext2D, url: string, t
   ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
 }
 
-/** Painel com nome e categoria do atleta, separados por uma linha fina. */
+/** Nome em palavras: duas (ou mais) palavras viram duas linhas balanceadas; uma palavra só fica numa linha. */
+function linhasDoNome(nome: string): string[] {
+  const palavras = nome.trim().split(/\s+/).filter(Boolean);
+  if (palavras.length < 2) return [nome.trim()];
+  const meio = Math.ceil(palavras.length / 2);
+  return [palavras.slice(0, meio).join(" "), palavras.slice(meio).join(" ")];
+}
+
+/** Quebra uma linha em sublinhas que cabem em larguraMax, sem desenhar (mesma lógica de desenharTextoCentralizado). */
+function quebrarEmLargura(ctx: CanvasRenderingContext2D, texto: string, larguraMax: number): string[] {
+  const palavras = texto.split(" ");
+  const linhas: string[] = [];
+  let linha = "";
+  for (const p of palavras) {
+    const teste = linha ? `${linha} ${p}` : p;
+    if (linha && ctx.measureText(teste).width > larguraMax) {
+      linhas.push(linha);
+      linha = p;
+    } else {
+      linha = teste;
+    }
+  }
+  if (linha) linhas.push(linha);
+  return linhas;
+}
+
+/** Painel com nome e categoria do atleta, separados por uma linha fina. Nome com duas palavras ou mais sempre em duas linhas. */
 export function desenharPainelAtleta(ctx: CanvasRenderingContext2D, nomeAtleta: string, categoria: string, topo: number, altura: number) {
   const x = 80;
   const w = LARGURA - 160;
@@ -192,10 +218,17 @@ export function desenharPainelAtleta(ctx: CanvasRenderingContext2D, nomeAtleta: 
 
   ctx.textAlign = "center";
   ctx.fillStyle = COR_TEXTO;
-  ctx.font = '700 52px "Barlow"';
-  desenharTextoCentralizado(ctx, nomeAtleta, LARGURA / 2, topo + 95, w - 100, 58);
+  ctx.font = '700 64px "Barlow"';
+  const larguraMaxNome = w - 100;
+  const linhas = linhasDoNome(nomeAtleta).flatMap((l) =>
+    ctx.measureText(l).width > larguraMaxNome ? quebrarEmLargura(ctx, l, larguraMaxNome) : [l],
+  );
+  const altLinha = 68;
+  const yCentroNome = topo + 110;
+  const inicio = yCentroNome - ((linhas.length - 1) * altLinha) / 2;
+  linhas.forEach((l, i) => ctx.fillText(l, LARGURA / 2, inicio + i * altLinha));
 
-  const yRegua = topo + 185;
+  const yRegua = topo + 205;
   ctx.strokeStyle = COR_LINHA;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -205,5 +238,5 @@ export function desenharPainelAtleta(ctx: CanvasRenderingContext2D, nomeAtleta: 
 
   ctx.fillStyle = COR_AMARELO;
   ctx.font = 'italic 700 34px "Barlow Condensed"';
-  ctx.fillText(categoria.toUpperCase(), LARGURA / 2, topo + 230);
+  ctx.fillText(categoria.toUpperCase(), LARGURA / 2, topo + 255);
 }

@@ -279,7 +279,6 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
             categoria={divisaoInfo.divisao.nome}
             posicao={divisaoInfo.linha.posicao}
             total={divisaoInfo.linha.total}
-            empate={divisaoInfo.linha.empate}
           />
 
           {horariosCartao.length > 0 && (

@@ -23,13 +23,12 @@ interface Props {
   categoria: string;
   posicao: number;
   total: number;
-  empate: boolean;
 }
 
-const ALTURA = 1350;
+const ALTURA = 1920;
 
 /** Caixa com borda amarela grossa e a colocação em destaque — o elemento principal do cartão. */
-function desenharCaixaPosicao(ctx: CanvasRenderingContext2D, posicao: number, empate: boolean, topo: number, altura: number) {
+function desenharCaixaPosicao(ctx: CanvasRenderingContext2D, posicao: number, topo: number, altura: number) {
   const x = 80;
   const w = LARGURA - 160;
   caminhoRetanguloArredondado(ctx, x, topo, w, altura, 26);
@@ -46,7 +45,7 @@ function desenharCaixaPosicao(ctx: CanvasRenderingContext2D, posicao: number, em
 
   ctx.fillStyle = COR_AMARELO;
   ctx.font = 'italic 700 30px "Barlow Condensed"';
-  ctx.fillText(empate ? "LUGAR GERAL · POSIÇÃO EMPATADA" : "LUGAR GERAL", LARGURA / 2, topo + altura - 34);
+  ctx.fillText("LUGAR GERAL", LARGURA / 2, topo + altura - 34);
 }
 
 async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanvasElement> {
@@ -75,7 +74,7 @@ async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanva
   const alturaCampeonato = 64;
   const alturaLogo = 220;
   const alturaBox = 380;
-  const alturaPainel = 260;
+  const alturaPainel = 300;
   const vaoRibbon = 26;
   const vaoCampeonato = 30;
   const vaoLogo = 34;
@@ -104,7 +103,7 @@ async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanva
     y += alturaLogo + vaoLogo;
   }
 
-  desenharCaixaPosicao(ctx, props.posicao, props.empate, y, alturaBox);
+  desenharCaixaPosicao(ctx, props.posicao, y, alturaBox);
   y += alturaBox + vaoBox;
 
   desenharPainelAtleta(ctx, props.nomeAtleta, props.categoria, y, alturaPainel);

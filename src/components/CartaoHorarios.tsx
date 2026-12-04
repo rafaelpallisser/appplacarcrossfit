@@ -31,7 +31,7 @@ interface Props {
   horarios: ItemHorarioCartao[];
 }
 
-const ALTURA_MINIMA = 1350;
+const ALTURA_MINIMA = 1920;
 
 /** Painel com um bloco por prova: faixa amarela (prova + horário) e, abaixo, bateria/raia em branco. */
 function desenharListaHorarios(ctx: CanvasRenderingContext2D, itens: ItemHorarioCartao[], topo: number, altura: number) {
@@ -93,7 +93,7 @@ async function desenharCartao(props: Props, comLogo: boolean): Promise<HTMLCanva
   const temLogo = comLogo && !!props.logoUrl;
   const alturaRibbon = 100;
   const alturaSubtitulo = 64;
-  const alturaPainel = 260;
+  const alturaPainel = 300;
   const alturaLista = alturaDaLista(props.horarios.length);
   const alturaLogo = temLogo ? 220 : 0;
   const vaoRibbon = 26;
