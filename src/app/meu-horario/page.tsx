@@ -7,6 +7,7 @@ import { bateriasDoAtleta, estadoDoAtleta, formatarHorario, horarioReal, provaEf
 import { deResposta, type RespostaAgenda } from "@/lib/agenda/wire";
 import type { Placar as PlacarTipo, SistemaPontuacao } from "@/lib/ranking";
 import CartaoResultado from "@/components/CartaoResultado";
+import CartaoHorarios, { type ItemHorarioCartao } from "@/components/CartaoHorarios";
 
 const CHAVE_LOCALSTORAGE = "placar:meuAtleta";
 const INTERVALO_TICK_MS = 30_000;
@@ -176,6 +177,16 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
     return estadoDoAtleta(minhasBaterias, agenda.baterias, agora, agenda.dataEvento, agenda.atrasoMin);
   }, [minhasBaterias, agenda, agora]);
 
+  const horariosCartao = useMemo<ItemHorarioCartao[]>(() => {
+    if (!agenda) return [];
+    return minhasBaterias.map((b) => ({
+      provaNome: provaEfetivaDaRaia(b, atletaId).nome,
+      horario: horarioOuCru(b, agenda.dataEvento, agenda.atrasoMin),
+      bateriaNumero: b.numero,
+      raia: raiaDoAtleta(b, atletaId),
+    }));
+  }, [minhasBaterias, agenda, atletaId]);
+
   // Baterias da divisão ainda sem nenhuma raia preenchida (indica Prova 3 ainda não gerada).
   const bateriasSemRaiaNaDivisao = useMemo(() => {
     if (!agenda || !divisaoInfo) return [];
@@ -270,6 +281,16 @@ function MeuHorarioConteudo({ aoCarregarLogo }: { aoCarregarLogo: (url: string |
             total={divisaoInfo.linha.total}
             empate={divisaoInfo.linha.empate}
           />
+
+          {horariosCartao.length > 0 && (
+            <CartaoHorarios
+              nomeCampeonato={placarResp?.nome ?? ""}
+              logoUrl={placarResp?.logoUrl ?? null}
+              nomeAtleta={divisaoInfo.linha.nome}
+              categoria={divisaoInfo.divisao.nome}
+              horarios={horariosCartao}
+            />
+          )}
 
           {minhasBaterias.length > 0 && (
             <section className="painel sem-borda">

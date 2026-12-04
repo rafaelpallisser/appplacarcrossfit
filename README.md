@@ -30,10 +30,10 @@ Placar ao vivo para campeonatos: provas com uma ou mais pontuações, lançament
 
 Campo vazio apaga o resultado. Enter salva e vai para o próximo atleta.
 
-## Logo da box e cartão de resultado
+## Logo da box e cartões para redes sociais
 
-- Em `/admin`, no painel **"Logo da box"**, envie uma imagem (PNG, JPG ou WEBP, até 3 MB). Ela aparece no topo do admin e do placar público, e também no cartão de resultado.
-- Em `/meu-horario`, depois de encontrar o atleta, o painel **"Compartilhar resultado"** gera uma imagem com a colocação final, categoria e nome do campeonato, para baixar e postar nas redes sociais.
+- Em `/admin`, no painel **"Logo da box"**, envie uma imagem (PNG, JPG ou WEBP, até 3 MB). Ela aparece no topo do admin e do placar público, e também nos cartões abaixo.
+- Em `/meu-horario`, depois de encontrar o atleta, dois painéis geram imagens para baixar e postar nas redes sociais: **"Compartilhar resultado"** (colocação final, categoria e nome do campeonato) e **"Compartilhar meus horários"** (prova, horário, bateria e raia de cada uma das baterias do atleta — só aparece se ele já tiver bateria cadastrada).
 
 ## Publicação passo a passo
 
