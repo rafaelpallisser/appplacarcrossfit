@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Bateria, StatusBateria } from "@/lib/agenda";
 import type { Atleta, Prova } from "@/lib/ranking";
@@ -38,6 +38,17 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
   const [erroCopia, setErroCopia] = useState<string | null>(null);
 
   const provaAtual = provas.find((p) => p.id === provaId) ?? provas[0];
+
+  const atletasPorDivisao = useMemo(() => {
+    const mapa = new Map<string, Atleta[]>();
+    for (const a of atletas) {
+      const lista = mapa.get(a.divisao) ?? [];
+      lista.push(a);
+      mapa.set(a.divisao, lista);
+    }
+    for (const lista of mapa.values()) lista.sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+    return mapa;
+  }, [atletas]);
 
   const marcar = (mapa: "campo" | "raia", chave: string, e: Estado | null) => {
     const setFn = mapa === "campo" ? setEstados : setRaiaEstados;
@@ -229,9 +240,10 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
             </div>
 
             {grupo.map((b) => {
-              const atletasDaDivisao = atletas
-                .filter((a) => a.divisao === b.divisao)
-                .sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+              const atletasDaDivisao = atletasPorDivisao.get(b.divisao) ?? [];
+              const outrasCategorias = [...atletasPorDivisao.keys()]
+                .filter((d) => d !== b.divisao)
+                .sort((x, y) => x.localeCompare(y, "pt-BR"));
               const totalRaias = Math.min(MAX_RAIAS, extraRaias[b.id] ?? Math.max(4, maiorRaiaAtual(b)));
               const chaveAquec = `${b.id}:aquecimento`;
               const chaveInicio = `${b.id}:inicio`;
@@ -244,7 +256,7 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                     <span className="num">{b.numero}</span>
                     <div className="espaco">
                       <div className="linha">
-                        <div className="campo" style={{ minWidth: 120 }}>
+                        <div className="campo" style={{ minWidth: 140 }}>
                           <label htmlFor={`aquec-${b.id}`}>Aquecimento</label>
                           <input
                             id={`aquec-${b.id}`}
@@ -256,7 +268,7 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                             }}
                           />
                         </div>
-                        <div className="campo" style={{ minWidth: 120 }}>
+                        <div className="campo" style={{ minWidth: 140 }}>
                           <label htmlFor={`inicio-${b.id}`}>Início</label>
                           <input
                             id={`inicio-${b.id}`}
@@ -319,10 +331,21 @@ export default function ListaBaterias({ provas, atletas, baterias, aoMudar }: Li
                             onChange={(e) => definirRaia(b, raia, e.target.value)}
                           >
                             <option value="">—</option>
-                            {atletasDaDivisao.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.nome}
-                              </option>
+                            <optgroup label={b.divisao}>
+                              {atletasDaDivisao.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.nome}
+                                </option>
+                              ))}
+                            </optgroup>
+                            {outrasCategorias.map((divisao) => (
+                              <optgroup key={divisao} label={divisao}>
+                                {(atletasPorDivisao.get(divisao) ?? []).map((a) => (
+                                  <option key={a.id} value={a.id}>
+                                    {a.nome}
+                                  </option>
+                                ))}
+                              </optgroup>
                             ))}
                           </select>
                           {estadoRaia?.tipo === "erro" && (
