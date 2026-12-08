@@ -56,6 +56,7 @@ const LINKS = [
   { href: "/admin/atletas", rotulo: "Atletas" },
   { href: "/admin/lancar", rotulo: "Lançar" },
   { href: "/admin/baterias", rotulo: "Baterias" },
+  { href: "/admin/placar", rotulo: "Placar completo" },
 ];
 
 export default function AdminProvider({ children }: { children: React.ReactNode }) {

@@ -20,7 +20,7 @@ function hora(iso: string): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-function TabelaDivisao({
+export function TabelaDivisao({
   divisao,
   provaFiltro,
   sistemaPontuacao,
